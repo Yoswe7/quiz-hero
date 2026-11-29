@@ -44,7 +44,6 @@ export default function LessonFlashcardModal({
   const [lessonText, setLessonText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [sharedLessons, setSharedLessons] = useState<SharedLesson[]>([]);
-  const [loadingShared, setLoadingShared] = useState(false);
   const [selectedMaterialId, setSelectedMaterialId] = useState<number | null>(null);
 
   const [sections, setSections] = useState<LessonSection[]>([]);
@@ -59,9 +58,7 @@ export default function LessonFlashcardModal({
 
   useEffect(() => {
     if (!open) return;
-    setError("");
     let cancelled = false;
-    setLoadingShared(true);
     fetchSharedLessons()
       .then((list) => {
         if (!cancelled) setSharedLessons(Array.isArray(list) ? list : []);
@@ -70,12 +67,18 @@ export default function LessonFlashcardModal({
         if (!cancelled) setSharedLessons([]);
       })
       .finally(() => {
-        if (!cancelled) setLoadingShared(false);
+        if (cancelled) return;
       });
     return () => {
       cancelled = true;
     };
   }, [open]);
+
+  const handleClose = () => {
+    setError("");
+    onClose();
+  };
+
 
   if (!open) return null;
 
@@ -188,7 +191,7 @@ export default function LessonFlashcardModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-bold text-stone-600 transition hover:border-cvsu-dark hover:text-cvsu-dark"
           >
             Close
@@ -262,9 +265,7 @@ export default function LessonFlashcardModal({
 
           {tab === "material" && (
             <div className="space-y-2">
-              {loadingShared ? (
-                <p className="text-xs text-stone-500">Loading teacher materials...</p>
-              ) : sharedLessons.length === 0 ? (
+              {sharedLessons.length === 0 ? (
                 <p className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs text-stone-600">
                   No prepared teacher course materials are available yet. Try pasting notes or uploading a file.
                 </p>
@@ -416,7 +417,7 @@ export default function LessonFlashcardModal({
         <div className="flex items-center justify-end gap-2.5 border-t border-stone-200 bg-stone-50 px-6 py-3.5">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-600 hover:text-cvsu-dark"
           >
             Cancel
