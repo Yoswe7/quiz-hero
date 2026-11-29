@@ -8,8 +8,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision = "a1b2c3d4e5f6"
-down_revision = "f3d21a90c7e8"
+revision = "i6g7h8i9j0k1"
+down_revision = "h5f6a7b8c9d0"
 branch_labels = None
 depends_on = None
 

@@ -1,11 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from sqlalchemy import Column, DateTime, func
 from sqlmodel import SQLModel, Field
 
+
 class UserRole(str, Enum):
     STUDENT = "STUDENT"
     TEACHER = "TEACHER"
+
 
 class User(SQLModel, table=True):
     __tablename__ = "users"
@@ -20,10 +22,21 @@ class User(SQLModel, table=True):
     picture_url: str | None = Field(default=None)  # Legacy compatibility column
     role: str = Field(default=UserRole.STUDENT.value)
     created_at: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+        sa_column=Column(
+            DateTime(timezone=True),
+            default=lambda: datetime.now(timezone.utc),
+            server_default=func.now(),
+            nullable=False,
+        )
     )
     updated_at: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+        sa_column=Column(
+            DateTime(timezone=True),
+            default=lambda: datetime.now(timezone.utc),
+            onupdate=lambda: datetime.now(timezone.utc),
+            server_default=func.now(),
+            nullable=False,
+        )
     )
 
     @property

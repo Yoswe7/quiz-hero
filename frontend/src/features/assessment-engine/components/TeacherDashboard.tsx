@@ -829,9 +829,6 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
     return (
       <div className="view-transition space-y-8">
         <div className="border-b border-stone-200 pb-6">
-          <p className="text-sm font-semibold text-cvsu-green">
-            Hi there, {currentUser?.full_name || currentUser?.name || "Faculty"}!
-          </p>
           <h2 className="mt-2 font-syne text-2xl tracking-tight text-[#1C1C1C]">
             Published Assessments
           </h2>
@@ -1377,9 +1374,6 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
       {/* Studio Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
         <div>
-          <p className="text-sm font-semibold text-cvsu-green">
-            Hi there, {currentUser?.full_name || currentUser?.name || "Faculty"}!
-          </p>
           <h2 className="font-syne text-2xl tracking-tight text-[#1C1C1C]">Faculty Assessment Studio</h2>
           <p className="text-xs text-stone-500 mt-1">
             Generate curriculum assessments from topic prompts, lecture photos, PDF slides, or raw notes.

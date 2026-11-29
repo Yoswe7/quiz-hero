@@ -10,6 +10,7 @@ import {
 import { useAuth } from "@/lib/auth/AuthContext";
 import { fetchStudentProgress, StudentProgress } from "@/lib/api";
 import LessonFlashcardModal from "@/components/review/LessonFlashcardModal";
+import Link from "next/link";
 
 type ReviewMode = "due" | "practice";
 
@@ -19,31 +20,31 @@ const RATING_OPTIONS = [
     label: "Again",
     quality: 1,
     className:
-      "border-rose-200 bg-rose-50/80 text-rose-900 hover:border-rose-400 hover:bg-rose-100/80",
-    badgeClass: "bg-rose-100 text-rose-700",
+      "border-rose-200 bg-rose-50/90 text-rose-950 hover:border-rose-400 hover:bg-rose-100",
+    badgeClass: "bg-rose-100 text-rose-800",
   },
   {
     key: "2",
     label: "Hard",
     quality: 2,
     className:
-      "border-amber-200 bg-amber-50/80 text-amber-900 hover:border-amber-400 hover:bg-amber-100/80",
-    badgeClass: "bg-amber-100 text-amber-700",
+      "border-amber-200 bg-amber-50/90 text-amber-950 hover:border-amber-400 hover:bg-amber-100",
+    badgeClass: "bg-amber-100 text-amber-800",
   },
   {
     key: "3",
     label: "Good",
     quality: 4,
     className:
-      "border-cvsu-green/40 bg-cvsu-light/80 text-cvsu-dark hover:border-cvsu-green hover:bg-cvsu-light",
-    badgeClass: "bg-cvsu-green/15 text-cvsu-dark",
+      "border-[#dce8dd] bg-[#eef5e9] text-[#163A24] hover:border-[#5b7f2c] hover:bg-[#dce8dd]/70",
+    badgeClass: "bg-white text-[#5b7f2c]",
   },
   {
     key: "4",
     label: "Easy",
     quality: 5,
     className:
-      "border-cvsu-dark/30 bg-cvsu-dark text-white hover:border-cvsu-dark hover:bg-cvsu-dark/90",
+      "border-[#163A24] bg-[#163A24] text-white hover:bg-[#5b7f2c] hover:border-[#5b7f2c]",
     badgeClass: "bg-white/15 text-white",
   },
 ] as const;
@@ -264,114 +265,169 @@ export default function ReviewPage() {
 
   if (!isLoaded || !user) return null;
   if (loading) {
-    return <div className="py-16 text-center text-sm font-semibold text-cvsu-green">Loading flashcards...</div>;
+    return (
+      <div className="rounded-3xl border border-[#dce8dd] bg-white p-12 text-center shadow-2xs">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+          Loading flashcards...
+        </p>
+      </div>
+    );
   }
   if (error && activeItems.length === 0) {
-    return <div className="py-16 text-center text-sm font-semibold text-red-600">{error}</div>;
+    return (
+      <div className="rounded-3xl border border-[#dce8dd] bg-white p-12 text-center shadow-2xs">
+        <p className="text-sm font-semibold text-rose-700">{error}</p>
+      </div>
+    );
   }
 
   const totalCount = activeItems.length;
   const progressPercent = totalCount > 0 ? Math.round(((index + 1) / totalCount) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-10">
-      {/* Compact Header & Segmented Mode Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-cvsu-green">
-            Flashcard Mode
-          </p>
-          <h1 className="text-2xl font-black text-cvsu-dark">
-            {mode === "due" ? "Due reviews" : "Practice deck"}
-          </h1>
-        </div>
+    <div className="space-y-8">
+      {/* Breadcrumb + Header Matching Gradebook */}
+      <div className="space-y-4">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 transition hover:text-[#163A24]"
+        >
+          <span aria-hidden="true">&larr;</span>
+          <span>Return to Dashboard</span>
+        </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setLessonModalOpen(true)}
-            className="rounded-full border border-cvsu-green/50 bg-cvsu-light px-3.5 py-1.5 text-xs font-bold text-cvsu-dark transition hover:border-cvsu-dark hover:bg-cvsu-green hover:text-white"
-          >
-            + From Lesson
-          </button>
-          <div
-            role="tablist"
-            aria-label="Flashcard study mode"
-            className="inline-flex rounded-full border border-stone-200 bg-white p-1 shadow-xs"
-          >
+        <div className="flex flex-col gap-4 border-b border-[#dce8dd] pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+              SPACED REPETITION &bull; FLASHCARD MODE
+            </p>
+            <h1 className="mt-1.5 font-syne text-2xl font-bold tracking-tight text-[#163A24] sm:text-3xl">
+              {mode === "due" ? "Due Reviews" : "Practice Deck"}
+            </h1>
+            <p className="mt-1 text-sm text-stone-600">
+              Active recall queue for{" "}
+              <span className="font-mono text-xs font-medium text-[#163A24]">
+                {user.email}
+              </span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === "due"}
-              onClick={() => handleModeSwitch("due")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                mode === "due"
-                  ? "bg-cvsu-dark text-white shadow-xs"
-                  : "text-stone-600 hover:text-cvsu-dark"
-              }`}
+              onClick={() => setLessonModalOpen(true)}
+              className="rounded-xl border border-[#dce8dd] bg-white px-4 py-2.5 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
             >
-              Due Reviews ({dueItems.length})
+              + From Lesson
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "practice"}
-              onClick={() => handleModeSwitch("practice")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                mode === "practice"
-                  ? "bg-cvsu-dark text-white shadow-xs"
-                  : "text-stone-600 hover:text-cvsu-dark"
-              }`}
+
+            <div
+              role="tablist"
+              aria-label="Flashcard study mode"
+              className="inline-flex rounded-xl border border-[#dce8dd] bg-white p-1"
             >
-              Practice Deck ({practiceItems.length})
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "due"}
+                onClick={() => handleModeSwitch("due")}
+                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  mode === "due"
+                    ? "bg-[#163A24] text-white"
+                    : "text-stone-600 hover:text-[#163A24]"
+                }`}
+              >
+                Due Reviews ({dueItems.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "practice"}
+                onClick={() => handleModeSwitch("practice")}
+                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  mode === "practice"
+                    ? "bg-[#163A24] text-white"
+                    : "text-stone-600 hover:text-[#163A24]"
+                }`}
+              >
+                Practice Deck ({practiceItems.length})
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Compact Summary Strip */}
+      {/* 4 Metric Cards Matching Gradebook KPI Row */}
       {progress && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white px-4 py-2.5 shadow-xs">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-            <span>
-              <span className="font-semibold text-stone-500">Due now </span>
-              <span className="font-black text-cvsu-dark">{progress.srs.due_reviews}</span>
-            </span>
-            <span>
-              <span className="font-semibold text-stone-500">Reviewed </span>
-              <span className="font-black text-cvsu-dark">{progress.srs.reviewed_items}</span>
-            </span>
-            <span>
-              <span className="font-semibold text-stone-500">Retention </span>
-              <span className="font-black text-cvsu-green">{progress.srs.retention_percentage}%</span>
-            </span>
-            <span>
-              <span className="font-semibold text-stone-500">Study streak </span>
-              <span className="font-black text-cvsu-dark">{progress.summary.study_streak_days}d</span>
-            </span>
+        <section aria-label="Review metrics" className="space-y-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
+                DUE NOW
+              </p>
+              <p className="mt-2 font-syne text-3xl font-bold text-[#5b7f2c]">
+                {progress.srs.due_reviews}
+              </p>
+              <p className="mt-1 text-xs text-stone-500">Cards scheduled for recall</p>
+            </div>
+
+            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
+                REVIEWED
+              </p>
+              <p className="mt-2 font-syne text-3xl font-bold text-[#163A24]">
+                {progress.srs.reviewed_items}
+              </p>
+              <p className="mt-1 text-xs text-stone-500">Items studied so far</p>
+            </div>
+
+            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
+                RETENTION
+              </p>
+              <p className="mt-2 font-syne text-3xl font-bold text-[#5b7f2c]">
+                {progress.srs.retention_percentage}%
+              </p>
+              <p className="mt-1 text-xs text-stone-500">Mastered recall rate</p>
+            </div>
+
+            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
+                STUDY STREAK
+              </p>
+              <p className="mt-2 font-syne text-3xl font-bold text-[#163A24]">
+                {progress.summary.study_streak_days}d
+              </p>
+              <p className="mt-1 text-xs text-stone-500">Consistent study days</p>
+            </div>
           </div>
+
           {lastScheduled && mode === "due" && (
-            <span className="rounded-full bg-cvsu-light px-2.5 py-0.5 text-[11px] font-semibold text-cvsu-dark">
-              Next: {new Date(lastScheduled).toLocaleDateString()}
-            </span>
+            <div className="flex justify-end">
+              <span className="rounded-full border border-[#dce8dd] bg-[#eef5e9] px-3 py-1 font-mono text-[11px] font-bold text-[#163A24]">
+                Next review: {new Date(lastScheduled).toLocaleDateString()}
+              </span>
+            </div>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Thin Animated Progress Bar + Keyboard Hint */}
+      {/* Progress Bar + Keyboard Hint */}
       {totalCount > 0 && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-cvsu-dark">
-              {index + 1} of {totalCount}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-mono font-bold text-[#163A24]">
+              CARD {index + 1} OF {totalCount}
             </span>
-            <span className="text-stone-500">
-              {mode === "due" ? "Space to flip · 1–4 to rate" : "Space to flip · ←/→ to navigate"}
+            <span className="font-mono text-[11px] text-stone-500">
+              {mode === "due"
+                ? "SPACE TO FLIP · 1–4 TO RATE"
+                : "SPACE TO FLIP · ←/→ TO NAVIGATE"}
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200/80">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#eef5e9] border border-[#dce8dd]">
             <div
-              className="h-full rounded-full bg-cvsu-green transition-all duration-300 ease-out"
+              className="h-full rounded-full bg-[#5b7f2c] transition-all duration-300 ease-out"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -380,25 +436,25 @@ export default function ReviewPage() {
 
       {/* Empty / Session Complete State */}
       {totalCount === 0 ? (
-        <div className="rounded-3xl border border-stone-200 bg-white px-6 py-12 text-center shadow-sm">
+        <div className="rounded-3xl border border-[#dce8dd] bg-white px-6 py-14 text-center shadow-2xs sm:px-10">
           <div className="mx-auto max-w-md space-y-3">
-            <span className="inline-flex rounded-full bg-cvsu-light px-3 py-1 text-xs font-bold text-cvsu-dark">
-              {mode === "due" ? "Session complete" : "No flashcards yet"}
+            <span className="inline-flex rounded-full border border-[#dce8dd] bg-[#eef5e9] px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b7f2c]">
+              {mode === "due" ? "Session Complete" : "No Flashcards Yet"}
             </span>
-            <h2 className="text-2xl font-black text-cvsu-dark">
+            <h2 className="font-syne text-2xl font-bold text-[#163A24] sm:text-[28px]">
               {mode === "due" ? "All caught up!" : "Your practice deck is empty"}
             </h2>
-            <p className="text-sm text-stone-600">
+            <p className="text-sm leading-relaxed text-stone-600">
               {mode === "due"
                 ? "You have reviewed every scheduled card for now. Want to keep sharpening your recall?"
-                : "Complete a quiz assessment to populate your spaced-repetition flashcard deck."}
+                : "Complete a quiz assessment or generate cards from a lesson to populate your deck."}
             </p>
             {mode === "due" && practiceItems.length > 0 && (
-              <div className="pt-2">
+              <div className="pt-3">
                 <button
                   type="button"
                   onClick={() => handleModeSwitch("practice")}
-                  className="rounded-full bg-cvsu-dark px-5 py-2.5 text-sm font-bold text-white transition hover:bg-cvsu-dark/90"
+                  className="rounded-xl bg-[#5b7f2c] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#163A24] cursor-pointer"
                 >
                   Open Practice Deck ({practiceItems.length})
                 </button>
@@ -410,17 +466,15 @@ export default function ReviewPage() {
         <>
           {/* Tactile 3D Stacked-Deck Flashcard */}
           <div className="relative pt-1 pb-3">
-            {/* Stacked-deck depth layers */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-5 top-3 bottom-1 rounded-3xl border border-stone-200/70 bg-stone-100/80"
+              className="pointer-events-none absolute inset-x-5 top-3 bottom-1 rounded-3xl border border-[#dce8dd]/80 bg-[#eef5e9]/60"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2.5 top-2 bottom-2 rounded-3xl border border-stone-200/90 bg-white/90 shadow-xs"
+              className="pointer-events-none absolute inset-x-2.5 top-2 bottom-2 rounded-3xl border border-[#dce8dd] bg-white/90 shadow-2xs"
             />
 
-            {/* 3D Perspective Stage */}
             <div
               className="relative"
               style={{ perspective: "1000px" }}
@@ -437,7 +491,7 @@ export default function ReviewPage() {
                 {/* Front Face */}
                 <article
                   aria-hidden={isFlipped}
-                  className={`col-start-1 row-start-1 flex min-h-[290px] flex-col justify-between rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-7 ${
+                  className={`col-start-1 row-start-1 flex min-h-[300px] flex-col justify-between rounded-3xl border border-[#dce8dd] bg-white p-6 shadow-2xs sm:p-8 ${
                     isFlipped ? "pointer-events-none" : ""
                   }`}
                   style={{
@@ -446,16 +500,16 @@ export default function ReviewPage() {
                   }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full bg-cvsu-light px-3 py-1 text-xs font-bold text-cvsu-dark">
-                      {item.topic || "Study item"}
+                    <span className="rounded-full border border-[#dce8dd] bg-[#eef5e9] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b7f2c]">
+                      {item.topic || "Study Item"}
                     </span>
-                    <span className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-600">
+                    <span className="rounded-full border border-[#dce8dd] bg-[#F7F7F2] px-3 py-1 font-mono text-[11px] font-semibold text-stone-600">
                       Interval: {item.interval_days || 0}d
                     </span>
                   </div>
 
-                  <div className="my-6 flex flex-1 items-center justify-center text-center">
-                    <h2 className="max-w-xl text-xl font-bold leading-relaxed text-cvsu-dark sm:text-2xl">
+                  <div className="my-7 flex flex-1 items-center justify-center text-center">
+                    <h2 className="max-w-2xl font-syne text-xl font-bold leading-relaxed text-[#163A24] sm:text-2xl">
                       {item.prompt || item.item_key}
                     </h2>
                   </div>
@@ -466,23 +520,23 @@ export default function ReviewPage() {
                         value={recall}
                         onChange={(event) => setRecall(event.target.value)}
                         placeholder="Type what you remember before flipping..."
-                        className="min-h-20 w-full rounded-2xl border border-stone-200 bg-stone-50/60 p-3 text-sm text-cvsu-dark outline-none focus:border-cvsu-green focus:bg-white"
+                        className="min-h-20 w-full rounded-2xl border border-[#dce8dd] bg-[#F7F7F2] p-3.5 text-sm text-[#163A24] outline-none focus:border-[#5b7f2c] focus:bg-white"
                         disabled={saving}
                       />
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dce8dd] pt-4">
                       <button
                         type="button"
                         onClick={() => setShowRecallInput((prev) => !prev)}
-                        className="rounded-full border border-stone-200 px-3.5 py-1.5 text-xs font-semibold text-stone-600 transition hover:border-cvsu-green hover:text-cvsu-dark"
+                        className="rounded-xl border border-[#dce8dd] bg-white px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
                       >
-                        {showRecallInput ? "Hide recall note" : "Type recall note"}
+                        {showRecallInput ? "Hide Recall Note" : "Type Recall Note"}
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setIsFlipped(true)}
-                        className="rounded-full bg-cvsu-dark px-5 py-2 text-xs font-bold text-white transition hover:bg-cvsu-dark/90"
+                        className="rounded-xl bg-[#163A24] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#5b7f2c] cursor-pointer"
                       >
                         Show Answer
                       </button>
@@ -493,7 +547,7 @@ export default function ReviewPage() {
                 {/* Back Face */}
                 <article
                   aria-hidden={!isFlipped}
-                  className={`col-start-1 row-start-1 flex min-h-[290px] flex-col justify-between overflow-hidden rounded-3xl border border-cvsu-green/35 bg-white shadow-sm ${
+                  className={`col-start-1 row-start-1 flex min-h-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-[#dce8dd] bg-white shadow-2xs ${
                     !isFlipped ? "pointer-events-none" : ""
                   }`}
                   style={{
@@ -502,49 +556,50 @@ export default function ReviewPage() {
                     transform: "rotateY(180deg)",
                   }}
                 >
-                  <div className="flex items-center justify-between border-b border-cvsu-green/20 bg-cvsu-light/85 px-6 py-3.5">
-                    <span className="text-xs font-black uppercase tracking-wider text-cvsu-dark">
-                      Answer
+                  <div className="flex items-center justify-between border-b border-[#dce8dd] bg-[#eef5e9] px-6 py-3.5 sm:px-8">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#163A24]">
+                      ANSWER KEY
                     </span>
-                    <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-cvsu-green">
-                      {item.topic || "Study item"}
+                    <span className="rounded-full border border-[#dce8dd] bg-white px-3 py-0.5 font-mono text-[11px] font-bold text-[#5b7f2c]">
+                      {item.topic || "Study Item"}
                     </span>
                   </div>
 
-                  <div className="flex-1 space-y-4 p-6 sm:p-7">
+                  <div className="flex-1 space-y-4 p-6 sm:p-8">
                     <div className="space-y-1">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                        Correct answer
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+                        CORRECT ANSWER
                       </p>
-                      <p className="text-lg font-bold leading-relaxed text-cvsu-dark">
-                        {item.correct_answer || "Answer unavailable until quiz submission is verified."}
+                      <p className="font-syne text-lg font-bold leading-relaxed text-[#163A24]">
+                        {item.correct_answer ||
+                          "Answer unavailable until quiz submission is verified."}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                        Explanation
+                    <div className="rounded-2xl border border-[#dce8dd] bg-[#F7F7F2] p-4">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
+                        EXPLANATION
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-stone-700">
+                      <p className="mt-1.5 text-sm leading-relaxed text-stone-700">
                         {item.explanation || "No additional explanation provided for this card."}
                       </p>
                     </div>
 
                     {recall.trim().length > 0 && (
-                      <div className="rounded-2xl border border-cvsu-green/25 bg-cvsu-light/45 p-3.5">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-cvsu-green">
-                          Your recall
+                      <div className="rounded-2xl border border-[#dce8dd] bg-[#eef5e9]/70 p-4">
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+                          YOUR RECALL NOTE
                         </p>
-                        <p className="mt-1 text-sm text-cvsu-dark">{recall}</p>
+                        <p className="mt-1 text-sm text-[#163A24]">{recall}</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex justify-end px-6 pb-4" data-no-flip="true">
+                  <div className="flex justify-end border-t border-[#dce8dd] px-6 py-4 sm:px-8" data-no-flip="true">
                     <button
                       type="button"
                       onClick={() => setIsFlipped(false)}
-                      className="rounded-full border border-stone-200 px-3.5 py-1.5 text-xs font-semibold text-stone-600 transition hover:border-cvsu-green hover:text-cvsu-dark"
+                      className="rounded-xl border border-[#dce8dd] bg-white px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
                     >
                       Show Question
                     </button>
@@ -558,25 +613,23 @@ export default function ReviewPage() {
           {mode === "due" ? (
             <div className="min-h-[68px]">
               {isFlipped ? (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {RATING_OPTIONS.map((option) => (
-                      <button
-                        key={option.key}
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void handleReview(option.quality)}
-                        className={`flex items-center justify-between rounded-2xl border px-3.5 py-3 text-left transition disabled:opacity-50 ${option.className}`}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {RATING_OPTIONS.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleReview(option.quality)}
+                      className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition disabled:opacity-50 cursor-pointer ${option.className}`}
+                    >
+                      <span className="text-sm font-bold">{option.label}</span>
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${option.badgeClass}`}
                       >
-                        <span className="text-sm font-bold">{option.label}</span>
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 text-[11px] font-black ${option.badgeClass}`}
-                        >
-                          {option.key}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                        {option.key}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <p className="py-3 text-center text-xs font-medium text-stone-500">
@@ -585,18 +638,18 @@ export default function ReviewPage() {
               )}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-2.5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce8dd] bg-white p-3 shadow-2xs">
               <button
                 type="button"
                 onClick={() => handlePracticeStep(-1)}
-                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold text-stone-700 transition hover:border-cvsu-green hover:text-cvsu-dark"
+                className="rounded-xl border border-[#dce8dd] bg-[#F7F7F2] px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
               >
                 Previous
               </button>
               <button
                 type="button"
                 onClick={() => setIsFlipped((prev) => !prev)}
-                className="rounded-xl bg-cvsu-dark px-5 py-2 text-xs font-bold text-white transition hover:bg-cvsu-dark/90"
+                className="rounded-xl bg-[#163A24] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#5b7f2c] cursor-pointer"
               >
                 Flip
               </button>
@@ -604,14 +657,14 @@ export default function ReviewPage() {
                 <button
                   type="button"
                   onClick={handleShufflePractice}
-                  className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-cvsu-green hover:text-cvsu-dark"
+                  className="rounded-xl border border-[#dce8dd] bg-[#F7F7F2] px-3.5 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
                 >
                   Shuffle
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePracticeStep(1)}
-                  className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold text-stone-700 transition hover:border-cvsu-green hover:text-cvsu-dark"
+                  className="rounded-xl border border-[#dce8dd] bg-[#F7F7F2] px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
                 >
                   Next
                 </button>
@@ -619,22 +672,30 @@ export default function ReviewPage() {
             </div>
           )}
 
-          {error && <p className="text-center text-sm font-semibold text-red-600">{error}</p>}
+          {error && (
+            <p className="text-center text-sm font-semibold text-rose-700">{error}</p>
+          )}
         </>
       )}
 
-      {/* Topic Progress */}
+      {/* Topic Progress Card Matching Gradebook */}
       {progress && progress.topics.length > 0 && (
-        <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-xs">
-          <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-500">
-            Topic progress
+        <section className="rounded-3xl border border-[#dce8dd] bg-white p-6 shadow-2xs">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+            MASTERY BREAKDOWN
+          </p>
+          <h2 className="mt-1 font-syne text-lg font-bold text-[#163A24]">
+            Topic Progress
           </h2>
-          <div className="space-y-2.5">
+          <div className="mt-4 divide-y divide-[#dce8dd]">
             {progress.topics.slice(0, 5).map((topic) => (
-              <div key={topic.topic} className="flex items-center justify-between gap-4 text-sm">
-                <span className="truncate font-semibold text-cvsu-dark">{topic.topic}</span>
-                <span className="shrink-0 text-xs font-medium text-stone-500">
-                  {topic.average_percentage}% · {topic.mastery}
+              <div
+                key={topic.topic}
+                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0 text-sm"
+              >
+                <span className="truncate font-semibold text-[#163A24]">{topic.topic}</span>
+                <span className="shrink-0 font-mono text-xs font-medium text-[#5b7f2c]">
+                  {topic.average_percentage}% &middot; {topic.mastery}
                 </span>
               </div>
             ))}
