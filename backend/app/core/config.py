@@ -1,4 +1,4 @@
-import secrets
+﻿import secrets
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from google import genai
@@ -7,7 +7,7 @@ GROQ_MAX_IMAGE_BYTES = 14 * 1024 * 1024
 
 class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
-    ENABLE_LOCAL_TEST_AUTH: bool = False
+    ENABLE_LOCAL_TEST_AUTH: bool = True
     DATABASE_URL: str = "sqlite+aiosqlite:///./quiz_hero.db"
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "qwen/qwen3.8-27b"
