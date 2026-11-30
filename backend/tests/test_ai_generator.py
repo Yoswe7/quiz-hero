@@ -224,5 +224,164 @@ class TokenDietAndLazyBackfillTests(unittest.IsolatedAsyncioTestCase):
             await engine.dispose()
 
 
+class IdentificationValidationAndSalvageTests(unittest.IsolatedAsyncioTestCase):
+    async def test_identification_with_stray_options_and_answer_noise_normalizes_cleanly(self):
+        async def fake_generate_structured(prompt, schema, **kwargs):
+            return schema.model_validate({
+                "items": [{
+                    "q": "Which relational database engine is proposed for structured records?",
+                    "t": "Identification",
+                    "o": ["N/A", "PostgreSQL", "MySQL", "SQLite"],
+                    "a": '  Answer:   "PostgreSQL   Engine"  ',
+                    "n": 1,
+                }]
+            })
+
+        with patch.object(ai_generator, "generate_structured", side_effect=fake_generate_structured):
+            questions, _ = await ai_generator.generate_quiz(
+                topic="System Architecture",
+                question_count=1,
+                quiz_type="Identification",
+                generation_mode="fast",
+            )
+
+        self.assertEqual(len(questions), 1)
+        self.assertEqual(questions[0]["options"], [])
+        self.assertEqual(questions[0]["answer"], "PostgreSQL Engine")
+
+    async def test_ten_word_academic_identification_answer_passes_validation(self):
+        ten_word_answer = "Campus reporters, maintenance technicians, and the General Services Office Coordinator"
+        self.assertEqual(len(ten_word_answer.split()), 10)
+
+        async def fake_generate_structured(prompt, schema, **kwargs):
+            return schema.model_validate({
+                "items": [{
+                    "q": "Who are the primary human stakeholders involved in workflow validation?",
+                    "t": "Identification",
+                    "o": [],
+                    "a": ten_word_answer,
+                    "n": 1,
+                }]
+            })
+
+        with patch.object(ai_generator, "generate_structured", side_effect=fake_generate_structured):
+            questions, _ = await ai_generator.generate_quiz(
+                topic="Research Methodology",
+                question_count=1,
+                quiz_type="Identification",
+                generation_mode="fast",
+            )
+
+        self.assertEqual(len(questions), 1)
+        self.assertEqual(questions[0]["answer"], ten_word_answer)
+
+    async def test_partial_batch_salvage_keeps_valid_items_and_retries_only_missing_count(self):
+        calls: list[dict] = []
+        too_long_13_words = "one two three four five six seven eight nine ten eleven twelve thirteen"
+
+        async def fake_generate_structured(prompt, schema, **kwargs):
+            calls.append({"prompt": prompt, "kwargs": kwargs})
+            if len(calls) == 1:
+                return schema.model_validate({
+                    "items": [
+                        {
+                            "q": "Which standard guides the software product quality model?",
+                            "t": "Identification",
+                            "o": [],
+                            "a": "ISO/IEC 25010:2023",
+                            "n": 1,
+                        },
+                        {
+                            "q": "What is the full descriptive scope of the proposed capstone study?",
+                            "t": "Identification",
+                            "o": [],
+                            "a": too_long_13_words,
+                            "n": 2,
+                        },
+                        {
+                            "q": "Which mobile framework is used for the client application?",
+                            "t": "Identification",
+                            "o": ["N/A"],
+                            "a": "Flutter and Dart",
+                            "n": 3,
+                        },
+                    ]
+                })
+            return schema.model_validate({
+                "items": [{
+                    "q": "Which sampling technique selects participants based on operational roles?",
+                    "t": "Identification",
+                    "o": [],
+                    "a": "Purposive sampling",
+                    "n": 1,
+                }]
+            })
+
+        with patch.object(ai_generator, "generate_structured", side_effect=fake_generate_structured):
+            questions, _ = await ai_generator.generate_quiz(
+                topic="Capstone Proposal",
+                question_count=3,
+                quiz_type="Identification",
+                generation_mode="fast",
+            )
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0]["kwargs"]["batch_size"], 3)
+        self.assertEqual(calls[1]["kwargs"]["batch_size"], 1)
+        self.assertEqual(len(questions), 3)
+        self.assertEqual(
+            [q["answer"] for q in questions],
+            ["ISO/IEC 25010:2023", "Flutter and Dart", "Purposive sampling"],
+        )
+
+    async def test_retry_uses_nonzero_temperature_and_includes_specific_failure_reason(self):
+        from app.services import llm_router
+
+        calls: list[dict] = []
+        over_char_limit = "A" * 155
+
+        async def fake_call_openai(provider, model, task, **kwargs):
+            calls.append({"provider": provider, "model": model, "kwargs": kwargs})
+            if len(calls) == 1:
+                return CompactGeneratedQuiz.model_validate({
+                    "items": [{
+                        "q": "Identify the excessively long identifier string.",
+                        "t": "Identification",
+                        "o": [],
+                        "a": over_char_limit,
+                        "n": 1,
+                    }]
+                })
+            return CompactGeneratedQuiz.model_validate({
+                "items": [{
+                    "q": "Which SDLC approach iterates in short increments?",
+                    "t": "Identification",
+                    "o": [],
+                    "a": "Iterative Agile",
+                    "n": 1,
+                }]
+            })
+
+        with (
+            patch.object(llm_router.settings, "GROQ_API_KEY", "fake-groq"),
+            patch.object(llm_router, "_is_cooldown", AsyncMock(return_value=False)),
+            patch.object(llm_router, "_mark_cooldown", AsyncMock()),
+            patch.object(llm_router, "_call_openai_compatible", side_effect=fake_call_openai),
+        ):
+            questions, _ = await ai_generator.generate_quiz(
+                topic="SDLC",
+                question_count=1,
+                quiz_type="Identification",
+                generation_mode="fast",
+            )
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0]["kwargs"]["temperature"], 0.0)
+        self.assertGreater(calls[1]["kwargs"]["temperature"], 0.0)
+        self.assertEqual(calls[1]["kwargs"]["temperature"], ai_generator.RETRY_TEMPERATURE)
+        self.assertIn("155 chars (max 150 chars)", calls[1]["kwargs"]["prompt"])
+        self.assertEqual(questions[0]["answer"], "Iterative Agile")
+
+
 if __name__ == "__main__":
     unittest.main()

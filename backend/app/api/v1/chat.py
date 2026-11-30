@@ -7,7 +7,7 @@ from app.models import User
 from app.api.dependencies import get_optional_current_user
 from app.core.config import settings
 from app.core.rate_limit import ai_concurrency_limit, rate_limit
-from app.services.llm_router import generate_chat
+from app.services.llm_router import generate_chat, has_usable_key
 
 router = APIRouter()
 
@@ -19,7 +19,16 @@ async def chat_with_ai(
     _ai_limit: None = Depends(ai_concurrency_limit()),
 ):
     try:
-        if not (settings.GEMINI_API_KEY or settings.GROQ_API_KEY or settings.OPENROUTER_API_KEY or settings.NVIDIA_API_KEY or settings.GONKARO_API_KEY):
+        configured_keys = (
+            settings.GEMINI_API_KEY,
+            settings.GROQ_API_KEY,
+            settings.OPENROUTER_API_KEY,
+            settings.NVIDIA_API_KEY,
+            settings.GONKARO_API_KEY,
+            settings.CEREBRAS_API_KEY,
+            settings.TOKENROUTER_API_KEY,
+        )
+        if not any(has_usable_key(key) for key in configured_keys):
             raise HTTPException(status_code=500, detail="No AI provider is configured on the server.")
 
         if not request.messages:
