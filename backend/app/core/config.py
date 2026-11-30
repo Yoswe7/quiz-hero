@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     NVIDIA_API_KEY: str = ""
     GONKARO_API_KEY: str = ""
+    CEREBRAS_API_KEY: str = ""
+    CEREBRAS_BASE_URL: str = "https://api.cerebras.ai/v1"
+    TOKENROUTER_API_KEY: str = ""
+    TOKENROUTER_BASE_URL: str = "https://api.tokenrouter.com/v1"
     CLOUDFLARE_ACCOUNT_ID: str = ""
     CLOUDFLARE_API_TOKEN: str = ""
     # flash-lite was measured faster for generation (1.6s) than flash 3.8
@@ -91,6 +95,17 @@ class Settings(BaseSettings):
     GONKARO_GENERATION_MODELS: list[str] = ["zai-org/GLM-5.3-Flash"]
     GONKARO_GRADING_MODELS: list[str] = ["zai-org/GLM-5.3-Flash"]
     GONKARO_CHAT_MODELS: list[str] = ["zai-org/GLM-5.3-Flash"]
+    # Cerebras (OpenAI-compatible, https://api.cerebras.ai/v1). gpt-oss-120b is
+    # the fast general model; qwen-3.8-27b is the reasoning/multimodal fallback.
+    CEREBRAS_GENERATION_MODELS: list[str] = ["gpt-oss-120b", "qwen-3.8-27b"]
+    CEREBRAS_GRADING_MODELS: list[str] = ["gpt-oss-120b", "qwen-3.8-27b"]
+    CEREBRAS_CHAT_MODELS: list[str] = ["gpt-oss-120b", "qwen-3.8-27b"]
+    CEREBRAS_VISION_MODELS: list[str] = ["qwen-3.8-27b", "gpt-oss-120b"]
+    # TokenRouter (OpenAI-compatible, https://api.tokenrouter.com/v1). The same
+    # free DeepSeek model serves Fast Mode and Complex Mode generation.
+    TOKENROUTER_GENERATION_MODELS: list[str] = ["deepseek/deepseek-v4.1-flash-1017-free"]
+    TOKENROUTER_GRADING_MODELS: list[str] = ["deepseek/deepseek-v4.1-flash-1017-free"]
+    TOKENROUTER_CHAT_MODELS: list[str] = ["deepseek/deepseek-v4.1-flash-1017-free"]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -150,6 +165,17 @@ GONKARO_MODELS = {
     "generation": settings.GONKARO_GENERATION_MODELS,
     "grading": settings.GONKARO_GRADING_MODELS,
     "chat": settings.GONKARO_CHAT_MODELS,
+}
+CEREBRAS_MODELS = {
+    "generation": settings.CEREBRAS_GENERATION_MODELS,
+    "grading": settings.CEREBRAS_GRADING_MODELS,
+    "chat": settings.CEREBRAS_CHAT_MODELS,
+    "vision": settings.CEREBRAS_VISION_MODELS,
+}
+TOKENROUTER_MODELS = {
+    "generation": settings.TOKENROUTER_GENERATION_MODELS,
+    "grading": settings.TOKENROUTER_GRADING_MODELS,
+    "chat": settings.TOKENROUTER_CHAT_MODELS,
 }
 
 # Client setup is lazy per call site; nothing runs at import time except the

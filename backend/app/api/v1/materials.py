@@ -12,10 +12,23 @@ from app.api.dependencies import (
     get_db_session,
     require_teacher,
 )
+from app.core.config import GROQ_MAX_IMAGE_BYTES
+from app.core.rate_limit import rate_limit
 from app.models import CourseMaterial, MaterialQuestionPool, User
 from app.services.ai_generator import generate_quiz
-from app.services.llm_router import _extract_docx_text, _extract_pdf_text
-from app.services.quiz_service import append_questions_to_pool, get_pool_warm_semaphore
+from app.services import llm_router
+from app.services.llm_router import (
+    PPTX_MIME,
+    _extract_docx_text,
+    _extract_pdf_text,
+    _extract_pptx_text,
+)
+from app.services.quiz_service import (
+    ALLOWED_MIME_TYPES,
+    MAX_FILE_BYTES,
+    append_questions_to_pool,
+    get_pool_warm_semaphore,
+)
 
 router = APIRouter()
 SessionLocal = async_session_maker
@@ -57,6 +70,8 @@ def _extract_text(raw_bytes: bytes, mime_type: Optional[str], filename: str) -> 
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     } or name.endswith(".docx"):
         return _extract_docx_text(raw_bytes)
+    if mime == PPTX_MIME or name.endswith(".pptx"):
+        return _extract_pptx_text(raw_bytes)
     if mime.startswith("text/") or name.endswith((".txt", ".md", ".csv")):
         try:
             return raw_bytes.decode("utf-8")
@@ -69,12 +84,58 @@ def _normalize_text(text: str) -> str:
     return " ".join((text or "").lower().split())
 
 
-async def _run_pregeneration(material_id: int, extracted_text: str) -> None:
-    """Sequentially warm MaterialQuestionPool (Semaphore(1)) using Token Diet,
-    then update CourseMaterial status in a fresh short-lived DB session.
+async def _run_pregeneration(
+    material_id: int,
+    raw_bytes: Optional[bytes] = None,
+    mime_type: Optional[str] = None,
+    filename: Optional[str] = None,
+    extracted_text: Optional[str] = None,
+) -> None:
+    """Extract (or OCR) the material text, then sequentially warm
+    MaterialQuestionPool (Semaphore(1)) using Token Diet, and finally update
+    CourseMaterial status in a fresh short-lived DB session.
     """
     collected: list[dict] = []
     try:
+        if raw_bytes is not None:
+            text = _extract_text(raw_bytes, mime_type, filename or "")
+            # Scanned / image-only PDF: fall back to OCR via Cerebras vision.
+            # Use per-page text density so watermarks/footers do not mask a
+            # scanned document.
+            is_pdf_upload = (
+                (mime_type or "").lower() == "application/pdf"
+                or (filename or "").lower().endswith(".pdf")
+            )
+            if is_pdf_upload:
+                pdf_info = llm_router._analyze_pdf(raw_bytes, "fast")
+                needs_ocr = (
+                    pdf_info["chars_per_page"] < llm_router.PDF_OCR_MIN_CHARS_PER_PAGE
+                )
+            else:
+                needs_ocr = False
+                if not (text or "").strip():
+                    raise ValueError(
+                        "No readable text could be extracted from this file."
+                    )
+            if needs_ocr:
+                ocr_text = await llm_router._ocr_scanned_pdf(raw_bytes)
+                if ocr_text and ocr_text.strip():
+                    text = ocr_text
+                elif not (text or "").strip():
+                    raise ValueError(
+                        "No readable text could be extracted from this file, "
+                        "including OCR fallback."
+                    )
+        else:
+            text = extracted_text or ""
+            if not text.strip():
+                raise ValueError(
+                    "No readable text is available for this material. "
+                    "Re-upload the original file to retry OCR."
+                )
+
+        extracted_text = text
+
         async with get_pool_warm_semaphore():
             for qtype, qcount in STARTER_POOL_SPEC:
                 questions, _ = await generate_quiz(
@@ -93,6 +154,7 @@ async def _run_pregeneration(material_id: int, extracted_text: str) -> None:
             material = await session.get(CourseMaterial, material_id)
             if material is None:
                 return
+            material.extracted_text = extracted_text
             material.pregenerated_questions_json = collected
             material.status = "ready"
             material.error_message = None
@@ -120,11 +182,59 @@ async def prepare_material(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_teacher),
+    _rate_limit: None = Depends(rate_limit(10, 60, authenticated=True)),
 ):
+    if not request.file_base64:
+        raise HTTPException(status_code=400, detail="Missing file data for material upload.")
+
+    encoded_file = request.file_base64
+    if encoded_file.startswith("data:"):
+        _, separator, encoded_file = encoded_file.partition(",")
+        if not separator:
+            raise HTTPException(status_code=400, detail="Invalid file data URL.")
+
+    estimated_bytes = (len(encoded_file) * 3) / 4
+    if estimated_bytes > MAX_FILE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size ({MAX_FILE_BYTES // (1024 * 1024)}MB). Please upload a smaller file.",
+        )
+
+    mime_lower = (request.file_mime_type or "").lower().strip()
+    name_lower = (request.filename or "").lower().strip()
+    if mime_lower == "application/vnd.ms-powerpoint" or name_lower.endswith(".ppt"):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Legacy .ppt files are not supported. Save or export the "
+                "presentation as .pptx and upload it again."
+            ),
+        )
+    is_text_upload = mime_lower.startswith("text/") or name_lower.endswith((".txt", ".md", ".csv"))
+    if not is_text_upload:
+        if not mime_lower:
+            raise HTTPException(status_code=400, detail="File content type is required.")
+        if mime_lower not in ALLOWED_MIME_TYPES:
+            raise HTTPException(
+                status_code=415,
+                detail=f"Unsupported file format '{request.file_mime_type}'. Supported: PDF, DOCX, PPTX, TXT, MD, CSV, JPEG, PNG, WebP.",
+            )
+        if mime_lower.startswith("image/") and estimated_bytes > GROQ_MAX_IMAGE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Image exceeds Groq's 14 MB limit. Please upload a smaller image.",
+            )
+
     try:
         raw_bytes = _decode_base64(request.file_base64)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    if len(raw_bytes) > MAX_FILE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size ({MAX_FILE_BYTES // (1024 * 1024)}MB). Please upload a smaller file.",
+        )
 
     file_hash = hashlib.sha256(raw_bytes).hexdigest()
 
@@ -139,12 +249,15 @@ async def prepare_material(
         return existing
 
     extracted_text = _extract_text(raw_bytes, request.file_mime_type, request.filename)
-    if not (extracted_text or "").strip():
+    mime_lower = (request.file_mime_type or "").lower().strip()
+    name_lower = (request.filename or "").lower().strip()
+    is_pdf = mime_lower == "application/pdf" or name_lower.endswith(".pdf")
+    if not (extracted_text or "").strip() and not is_pdf:
         raise HTTPException(
             status_code=400,
             detail="No readable text could be extracted from this file.",
         )
-    content_hash = hashlib.sha256(_normalize_text(extracted_text).encode("utf-8")).hexdigest()
+    content_hash = hashlib.sha256(_normalize_text(extracted_text or "").encode("utf-8")).hexdigest()
 
     material = CourseMaterial(
         filename=request.filename,
@@ -158,7 +271,13 @@ async def prepare_material(
     await db.commit()
     await db.refresh(material)
 
-    background_tasks.add_task(_run_pregeneration, material.id, extracted_text)
+    background_tasks.add_task(
+        _run_pregeneration,
+        material.id,
+        raw_bytes,
+        request.file_mime_type,
+        request.filename,
+    )
     return material
 
 
@@ -184,7 +303,14 @@ async def retry_material(
     await db.commit()
     await db.refresh(material)
 
-    background_tasks.add_task(_run_pregeneration, material.id, material.extracted_text or "")
+    background_tasks.add_task(
+        _run_pregeneration,
+        material.id,
+        None,
+        None,
+        material.filename,
+        material.extracted_text or "",
+    )
     return material
 
 

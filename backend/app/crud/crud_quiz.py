@@ -1,7 +1,8 @@
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from sqlmodel import select, delete
-from app.models import Quiz, Question, QuizSession
+from sqlmodel import select, delete, update
+from app.models import Quiz, Question, QuizSession, Classroom, QuizAttempt, User
 from app.models.quiz import Option
 from app.models.submission import Submission
 from app.models.classroom import ClassroomMembership
@@ -111,11 +112,136 @@ def quiz_is_visible_to_student(
 
 async def get_student_class_ids(db: AsyncSession, student_email: str) -> set[str]:
     result = await db.execute(
-        select(ClassroomMembership.classroom_id).where(
-            ClassroomMembership.student_email == student_email.strip().lower()
+        select(ClassroomMembership.classroom_id)
+        .join(Classroom, Classroom.id == ClassroomMembership.classroom_id)
+        .where(
+            ClassroomMembership.student_email == student_email.strip().lower(),
+            Classroom.is_active.is_(True),
         )
     )
     return set(result.scalars().all())
+
+
+async def get_or_create_in_progress_attempt(
+    db: AsyncSession,
+    quiz_id: str,
+    student_email: str,
+    student_id: int | None = None,
+) -> QuizAttempt:
+    """Return the student's active attempt for a quiz, creating one if needed."""
+    normalized_email = student_email.strip().lower()
+    if student_id is None:
+        user_result = await db.execute(
+            select(User.id).where(User.email == normalized_email)
+        )
+        student_id = user_result.scalar_one()
+
+    result = await db.execute(
+        select(QuizAttempt)
+        .where(
+            QuizAttempt.quiz_id == quiz_id,
+            QuizAttempt.student_id == student_id,
+            QuizAttempt.status == "in_progress",
+        )
+        .order_by(QuizAttempt.started_at.desc())
+    )
+    attempt = result.scalars().first()
+    if attempt:
+        return attempt
+
+    attempt = QuizAttempt(
+        quiz_id=quiz_id,
+        student_id=student_id,
+        student_email=normalized_email,
+        status="in_progress",
+    )
+    db.add(attempt)
+    try:
+        await db.commit()
+        await db.refresh(attempt)
+        return attempt
+    except IntegrityError:
+        await db.rollback()
+        retry_result = await db.execute(
+            select(QuizAttempt)
+            .where(
+                QuizAttempt.quiz_id == quiz_id,
+                QuizAttempt.student_id == student_id,
+                QuizAttempt.status == "in_progress",
+            )
+            .order_by(QuizAttempt.started_at.desc())
+        )
+        return retry_result.scalars().first()
+
+
+async def get_in_progress_attempt(
+    db: AsyncSession,
+    attempt_id: int,
+    quiz_id: str,
+    student_id: int,
+) -> QuizAttempt | None:
+    """Fetch an attempt only when owned by this student, for this quiz, and still active."""
+    result = await db.execute(
+        select(QuizAttempt).where(
+            QuizAttempt.id == attempt_id,
+            QuizAttempt.student_id == student_id,
+            QuizAttempt.quiz_id == quiz_id,
+            QuizAttempt.status == "in_progress",
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def move_quiz_to_classroom(
+    db: AsyncSession,
+    quiz_id: str,
+    classroom_id: str | None,
+) -> Quiz | None:
+    """Attach a quiz to a class, or detach it when classroom_id is None."""
+    quiz = await get_quiz_by_id(db, quiz_id)
+    if not quiz:
+        return None
+    quiz.classroom_id = classroom_id
+    db.add(quiz)
+    await db.commit()
+    await db.refresh(quiz)
+    return quiz
+
+
+async def soft_delete_classroom(
+    db: AsyncSession,
+    classroom_id: str,
+) -> int | None:
+    """Deactivate a class, detach its quizzes, and remove its memberships atomically."""
+    result = await db.execute(
+        select(Classroom).where(Classroom.id == classroom_id).with_for_update()
+    )
+    classroom = result.scalar_one_or_none()
+    if not classroom or not classroom.is_active:
+        return None
+
+    try:
+        classroom.is_active = False
+        db.add(classroom)
+
+        detach_result = await db.execute(
+            update(Quiz)
+            .where(Quiz.classroom_id == classroom_id)
+            .values(classroom_id=None)
+        )
+        detached_count = int(detach_result.rowcount or 0)
+
+        await db.execute(
+            delete(ClassroomMembership).where(
+                ClassroomMembership.classroom_id == classroom_id
+            )
+        )
+
+        await db.commit()
+        return detached_count
+    except Exception:
+        await db.rollback()
+        raise
 
 async def assign_student_to_quiz(
     db: AsyncSession,
@@ -144,8 +270,9 @@ async def delete_quiz(db: AsyncSession, quiz_id: str) -> bool:
     if not quiz:
         return False
 
-    # 0. Delete associated quiz sessions (no DB cascade)
+    # 0. Delete associated quiz sessions and attempts (PG FK / no DB cascade)
     await db.execute(delete(QuizSession).where(QuizSession.quiz_id == quiz_id))
+    await db.execute(delete(QuizAttempt).where(QuizAttempt.quiz_id == quiz_id))
 
     # 1. Delete associated student submissions
     await db.execute(delete(Submission).where(Submission.quiz_id == quiz_id))

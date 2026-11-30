@@ -1,14 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { createClassroom, fetchClassrooms } from "@/lib/api";
+import { createClassroom, deleteClassroom, fetchClassrooms } from "@/lib/api";
 import { IconRefresh } from "@/components/icons";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { clearDraft, readDraft, writeDraft } from "@/lib/draftRecovery";
+import type { Classroom } from "@/types/quiz";
 
 export default function ClassesPage() {
   const { user, isLoaded } = useAuth();
+  const queryClient = useQueryClient();
   const isTeacher = isLoaded && user?.role?.toLowerCase() === "teacher";
   const draftKey = `quiz-hero:draft:class:${user?.email?.toLowerCase() || "anonymous"}`;
   const [savedDraft] = useState<{
@@ -29,6 +32,9 @@ export default function ClassesPage() {
   const [classError, setClassError] = useState("");
   const [creatingClass, setCreatingClass] = useState(false);
   const [showDraftNotice, setShowDraftNotice] = useState(Boolean(savedDraft));
+  const [pendingDelete, setPendingDelete] = useState<Classroom | null>(null);
+  const [deletingClassId, setDeletingClassId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     if (!className && !courseCode && !classSection) return;
@@ -63,6 +69,23 @@ export default function ClassesPage() {
       setClassError(error instanceof Error ? error.message : "Failed to create class.");
     } finally {
       setCreatingClass(false);
+    }
+  };
+
+  const handleDeleteClass = async (classroom: Classroom) => {
+    setDeletingClassId(classroom.id);
+    setDeleteError("");
+    try {
+      await deleteClassroom(classroom.id);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["classrooms", "teacher"] }),
+        queryClient.invalidateQueries({ queryKey: ["quizzes", "teacher"] }),
+      ]);
+      setPendingDelete(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Failed to delete class.");
+    } finally {
+      setDeletingClassId(null);
     }
   };
 
@@ -147,6 +170,12 @@ export default function ClassesPage() {
         )}
       </section>
 
+      {deleteError && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700" role="alert">
+          {deleteError}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2].map((item) => (
@@ -175,9 +204,40 @@ export default function ClassesPage() {
                   {classroom.invite_code}
                 </span>
               </div>
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError("");
+                    setPendingDelete(classroom);
+                  }}
+                  disabled={deletingClassId === classroom.id}
+                  className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+                >
+                  {deletingClassId === classroom.id ? "Deleting..." : "Delete class"}
+                </button>
+              </div>
             </div>
           ))}
         </div>
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Delete this class?"
+          message={
+            <>
+              Students will lose access through <strong>{pendingDelete.name}</strong>.
+              Its assessments will become <strong>Unassigned</strong> rather than being
+              deleted, and all submission history is preserved. This cannot be undone.
+            </>
+          }
+          confirmLabel="Delete class"
+          tone="danger"
+          isProcessing={deletingClassId === pendingDelete.id}
+          onConfirm={() => handleDeleteClass(pendingDelete)}
+          onCancel={() => setPendingDelete(null)}
+        />
       )}
     </div>
   );
