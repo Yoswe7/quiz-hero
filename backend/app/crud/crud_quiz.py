@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy import func
 from sqlmodel import select, delete
 from app.models import Quiz, Question, QuizSession
 from app.models.quiz import Option
@@ -82,21 +83,22 @@ def quiz_is_assigned_to_student(quiz: Quiz, student_email: str) -> bool:
         email.strip().lower() for email in (quiz.assigned_student_emails or [])
     }
 
-def quiz_is_visible_to_student(
+def quiz_is_assigned_to_student_or_class(
     quiz: Quiz,
     student_email: str,
     member_class_ids: set[str] | None = None,
 ) -> bool:
-    email = student_email.strip().lower()
-    direct_assignment = quiz_is_assigned_to_student(quiz, email)
-    class_assignment = bool(
+    return quiz_is_assigned_to_student(quiz, student_email) or bool(
         quiz.classroom_id
         and member_class_ids
         and quiz.classroom_id in member_class_ids
     )
-    if not (direct_assignment or class_assignment):
-        return False
-    now = datetime.now(timezone.utc)
+
+def quiz_availability_status(
+    quiz: Quiz,
+    now: datetime | None = None,
+) -> str:
+    now = now or datetime.now(timezone.utc)
     available_from = quiz.available_from
     due_at = quiz.due_at
     if available_from and available_from.tzinfo is None:
@@ -104,15 +106,25 @@ def quiz_is_visible_to_student(
     if due_at and due_at.tzinfo is None:
         due_at = due_at.replace(tzinfo=timezone.utc)
     if available_from and available_from > now:
-        return False
+        return "upcoming"
     if due_at and due_at < now:
+        return "closed"
+    return "available"
+
+def quiz_is_visible_to_student(
+    quiz: Quiz,
+    student_email: str,
+    member_class_ids: set[str] | None = None,
+) -> bool:
+    if not quiz_is_assigned_to_student_or_class(quiz, student_email, member_class_ids):
         return False
-    return True
+    return quiz_availability_status(quiz) == "available"
 
 async def get_student_class_ids(db: AsyncSession, student_email: str) -> set[str]:
     result = await db.execute(
         select(ClassroomMembership.classroom_id).where(
-            ClassroomMembership.student_email == student_email.strip().lower()
+            func.lower(func.trim(ClassroomMembership.student_email))
+            == student_email.strip().lower()
         )
     )
     return set(result.scalars().all())

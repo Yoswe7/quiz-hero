@@ -94,7 +94,7 @@ class QuizSummaryResponse(BaseModel):
     quiz_type: str
     question_count: int
     created_by_email: str | None = None
-    created_at: datetime
+    created_at: datetime | None
     course_code: str | None = None
     class_section: str | None = None
     due_at: datetime | None = None
@@ -117,7 +117,7 @@ class StudentQuizDetailResponse(BaseModel):
     quiz_type: str
     question_count: int
     created_by_email: str | None = None
-    created_at: datetime
+    created_at: datetime | None
     course_code: str | None = None
     class_section: str | None = None
     available_from: datetime | None = None

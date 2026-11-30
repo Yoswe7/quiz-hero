@@ -76,12 +76,13 @@ export interface PublishedQuiz {
   quiz_type: QuizType;
   question_count: number;
   created_by_email?: string;
-  created_at: string;
+  created_at: string | null;
   course_code?: string;
   class_section?: string;
   classroom_id?: string;
   available_from?: string;
   due_at?: string;
+  availability_status?: "upcoming" | "available" | "closed";
   assigned_student_emails?: string[];
   assigned_count?: number;
   review_status: "draft" | "published";
@@ -122,7 +123,7 @@ export interface QuizDetail {
   quiz_type: QuizType;
   question_count: number;
   created_by_email?: string;
-  created_at?: string;
+  created_at?: string | null;
   course_code?: string;
   class_section?: string;
   available_from?: string;
