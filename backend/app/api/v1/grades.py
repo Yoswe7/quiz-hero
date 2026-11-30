@@ -12,6 +12,7 @@ from app.crud.crud_submission import create_submission, get_submissions_by_role,
 from app.crud.crud_quiz import get_quiz_by_id, quiz_is_visible_to_student, get_student_class_ids
 from app.services.ai_grader import grade_open_answer
 from app.services.srs_services import create_or_get_item
+from app.services.assessment_integrity import apply_tab_switch_penalty
 from app.core.rate_limit import ai_concurrency_limit, rate_limit
 
 router = APIRouter()
@@ -133,18 +134,29 @@ async def submit_quiz(
             "ai_feedback": feedback,
         })
 
-    percentage = round((calculated_score / max(1, total_q)) * 100, 2)
+    tab_switch_events = (
+        submission_req.tab_switch_events
+        if official_quiz.question_time_limit_seconds is not None
+        else []
+    )
+    adjusted_score, percentage, integrity_penalty_points = apply_tab_switch_penalty(
+        calculated_score,
+        total_q,
+        len(tab_switch_events),
+    )
 
     new_sub = Submission(
         student_name=current_user.full_name or current_user.name or current_user.email.split("@")[0],
         student_email=current_user.email,
         quiz_id=submission_req.quiz_id,
         topic=official_quiz.topic,
-        score=calculated_score,
-        raw_score=calculated_score,
+        score=adjusted_score,
+        raw_score=adjusted_score,
         ai_score=calculated_score,
         total_questions=total_q,
         percentage=percentage,
+        tab_switch_events=[event.isoformat() for event in tab_switch_events],
+        integrity_penalty_points=integrity_penalty_points,
         answers=verified_answers
     )
     
@@ -159,9 +171,11 @@ async def submit_quiz(
     return {
         "message": "Quiz submitted and evaluated successfully.",
         "status": "ok",
-        "score": calculated_score,
+        "score": adjusted_score,
         "total_questions": total_q,
         "percentage": percentage,
+        "tab_switch_count": len(tab_switch_events),
+        "integrity_penalty_points": integrity_penalty_points,
         "answers": verified_answers,
         "submission": new_sub
     }

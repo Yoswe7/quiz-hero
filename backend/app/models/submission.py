@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Any, Optional
-from sqlalchemy import Boolean, Column, DateTime, JSON, func, Integer
+from sqlalchemy import Boolean, Column, DateTime, Float, JSON, func, Integer
 from sqlmodel import SQLModel, Field
 
 class Submission(SQLModel, table=True):
@@ -27,6 +27,14 @@ class Submission(SQLModel, table=True):
     is_verified: bool = Field(default=False, sa_column=Column("is_verified", nullable=False, server_default="false"))
     grading_status: str = Field(default="ai_graded", sa_column=Column("grading_status", nullable=False, server_default="ai_graded"))
     score_overrides: list[dict[str, Any]] = Field(default=[], sa_column=Column("score_overrides", JSON))
+    tab_switch_events: list[str] = Field(
+        default_factory=list,
+        sa_column=Column(JSON, nullable=False, default=list),
+    )
+    integrity_penalty_points: float = Field(
+        default=0.0,
+        sa_column=Column(Float, nullable=False, server_default="0"),
+    )
     faculty_remarks: str | None = Field(default=None, sa_column=Column("faculty_remarks", nullable=True))
     reviewed_by: int | None = Field(default=None, sa_column=Column("reviewed_by", nullable=True))
     reviewed_at: datetime | None = Field(

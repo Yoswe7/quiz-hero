@@ -424,13 +424,16 @@ export async function submitQuiz(
   quizId: string,
   topic: string,
   totalQuestions: number,
-  answers: { question: string; user_answer: string }[] | AnswerDetail[]
+  answers: { question: string; user_answer: string }[] | AnswerDetail[],
+  tabSwitchEvents: string[] = []
 ): Promise<{
   message: string;
   status: string;
   score: number;
   total_questions: number;
   percentage: number;
+  tab_switch_count: number;
+  integrity_penalty_points: number;
   answers: AnswerDetail[];
   submission: GradeSubmission;
 }> {
@@ -441,6 +444,7 @@ export async function submitQuiz(
       topic,
       total_questions: totalQuestions,
       answers,
+      tab_switch_events: tabSwitchEvents,
     }),
   });
 }
