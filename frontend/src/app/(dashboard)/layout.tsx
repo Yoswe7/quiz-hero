@@ -114,6 +114,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     username?: string;
     selectedPreset?: string;
     customAvatarDataUrl?: string;
+    avatarRemoved?: boolean;
   } | null>(null);
   const mobileDrawerRef = useRef<HTMLDialogElement>(null);
   const drawerSheetRef = useRef<HTMLDivElement>(null);
@@ -199,11 +200,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     (user as { username?: string }).username ||
     user.email?.split("@")[0] ||
     (isTeacher ? "faculty" : "student");
-  const avatarImage =
-    profileOverride?.customAvatarDataUrl ||
+  const userAvatar =
     (user as { avatar_url?: string; avatar?: string }).avatar_url ||
     (user as { avatar_url?: string; avatar?: string }).avatar ||
     "";
+  const avatarImage = profileOverride?.avatarRemoved
+    ? ""
+    : profileOverride?.customAvatarDataUrl || userAvatar;
   const monogramStyle =
     MONOGRAM_STYLES[profileOverride?.selectedPreset || "sage"] || MONOGRAM_STYLES.sage;
   const initials = getInitials(displayName);

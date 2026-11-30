@@ -17,9 +17,6 @@ logger = logging.getLogger("quiz_hero.ai")
 
 QUIZ_TYPES = ("Multiple Choice", "True or False", "Identification", "Open Ended")
 MAX_GENERATION_ATTEMPTS = 2
-IDENTIFICATION_MAX_WORDS = 12
-IDENTIFICATION_MAX_CHARS = 150
-RETRY_TEMPERATURE = 0.35
 
 
 def _run_router(coro):
@@ -125,14 +122,14 @@ def build_prompt(
 - "t": Exactly one of ("Multiple Choice", "True or False", "Identification", "Open Ended")
 - "s": Section name, e.g. "Part I: Multiple Choice" or "Part II: Open Ended"
 - "o": For Multiple Choice: 4 options array. For True/False: ["True", "False"]. For Identification/Open Ended: [] (empty array).
-- "a": Concise exact correct answer string (for Identification: 1-6 words, never a full sentence or long document title; for Open Ended: concise model answer)"""
+- "a": Concise exact correct answer string (or concise model answer for Open Ended)"""
         else:
             base += """\nEach object in the JSON array must have:
 - "question": The question text
 - "quiz_type": Exactly one of ("Multiple Choice", "True or False", "Identification", "Open Ended")
 - "section_name": e.g. "Part I: Multiple Choice" or "Part II: Open Ended"
 - "options": For Multiple Choice: 4 options array. For True/False: ["True", "False"]. For Identification/Open Ended: [] (empty array).
-- "answer": The exact correct answer string (for Identification: 1-6 words, never a full sentence or long document title; for Open Ended: comprehensive model answer)"""
+- "answer": The exact correct answer string or comprehensive model answer"""
     else:
         if section_label:
             key_name = "s" if compact else "section_name"
@@ -154,7 +151,7 @@ def build_prompt(
                 base += """Each object must use these compact keys (omit explanation and grading_rubric):
 - "q": The question text (should have a specific one-word or short-phrase answer)
 - "t": "Identification"
-- "a": Concise exact correct answer (1-6 words; never use a full sentence or long document title)
+- "a": The exact correct answer (one term or short phrase, maximum 8 words)
 - "o": [] (empty array)"""
             elif quiz_type == "Open Ended":
                 base += """Each object must use these compact keys (omit explanation and grading_rubric):
@@ -179,7 +176,7 @@ def build_prompt(
                 base += """Each object must have:
 - "question": The question text (should have a specific one-word or short-phrase answer)
 - "quiz_type": "Identification"
-- "answer": Concise exact correct answer (1-6 words; never use a full sentence or long document title)
+- "answer": The exact correct answer (one term or short phrase, maximum 8 words)
 - "options": [] (empty array)"""
             elif quiz_type == "Open Ended":
                 base += """Each object must have:
@@ -237,55 +234,20 @@ def _clean_text(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def _strip_surrounding_quotes(text: str) -> str:
-    quote_pairs = [('"', '"'), ("'", "'"), ("\u201c", "\u201d"), ("\u2018", "\u2019")]
-    changed = True
-    while changed and len(text) >= 2:
-        changed = False
-        for left, right in quote_pairs:
-            if text.startswith(left) and text.endswith(right):
-                inner = text[1:-1].strip()
-                if left == right and left in inner:
-                    continue
-                text = inner
-                changed = True
-                break
-    return text
-
-
-def _clean_answer(value: Any) -> str:
-    text = _clean_text(value)
-    if not text:
-        return ""
-    text = re.sub(r"\s+", " ", text).strip()
-    text = _strip_surrounding_quotes(text)
-    text = re.sub(r"^(?:correct\s+answer|answer|ans)\s*:\s*", "", text, flags=re.IGNORECASE).strip()
-    text = _strip_surrounding_quotes(text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
-
-
 def normalize_generated_item(raw_item: Any) -> dict:
     """Map compact (q/t/o/a/s/n) or verbose LLM item keys to canonical QuizHero keys."""
     raw = raw_item.model_dump() if hasattr(raw_item, "model_dump") else dict(raw_item)
-    quiz_type = _clean_text(raw.get("quiz_type") if "quiz_type" in raw and raw.get("quiz_type") is not None else raw.get("t"))
-    if quiz_type in ("Identification", "Open Ended"):
-        options: list[str] = []
+    options_raw = raw.get("options") if "options" in raw and raw.get("options") is not None else raw.get("o")
+    if isinstance(options_raw, list):
+        options = [str(opt) for opt in options_raw]
     else:
-        options_raw = raw.get("options") if "options" in raw and raw.get("options") is not None else raw.get("o")
-        options = [str(opt) for opt in options_raw] if isinstance(options_raw, list) else []
-
-    raw_answer = _clean_text(raw.get("answer") if "answer" in raw and raw.get("answer") is not None else raw.get("a"))
-    if quiz_type == "Multiple Choice" and raw_answer in options:
-        answer = raw_answer
-    else:
-        answer = _clean_answer(raw_answer)
+        options = []
 
     normalized: dict[str, Any] = {
         "question": _clean_text(raw.get("question") if "question" in raw and raw.get("question") is not None else raw.get("q")),
-        "quiz_type": quiz_type,
+        "quiz_type": _clean_text(raw.get("quiz_type") if "quiz_type" in raw and raw.get("quiz_type") is not None else raw.get("t")),
         "options": options,
-        "answer": answer,
+        "answer": _clean_text(raw.get("answer") if "answer" in raw and raw.get("answer") is not None else raw.get("a")),
         "explanation": _clean_text(raw.get("explanation")),
     }
     section = raw.get("section_name") if raw.get("section_name") is not None else raw.get("s")
@@ -422,38 +384,27 @@ def _validate_item(
         raise ValueError(f"Question {index} is not an object")
 
     question = _clean_text(item.get("question"))
+    answer = _clean_text(item.get("answer"))
     item_type = item.get("quiz_type") or expected_type
     options = item.get("options")
 
+    if not question or not answer:
+        raise ValueError(f"Question {index} must have non-empty question and answer text")
     if item_type != expected_type:
         raise ValueError(f"Question {index} must be type '{expected_type}'")
     if expected_section and item.get("section_name") != expected_section:
         raise ValueError(f"Question {index} has the wrong section")
 
-    if expected_type in ("Identification", "Open Ended"):
-        # Unconditionally strip stray options (e.g. ["N/A"] or model-emitted choices).
-        option_text: list[str] = []
-    else:
-        if not isinstance(options, list):
-            raise ValueError(f"Question {index} must include an options array")
-        option_text = [_clean_text(option) for option in options]
-        if any(not option for option in option_text):
-            raise ValueError(f"Question {index} contains an empty option")
-
-    raw_answer = _clean_text(item.get("answer"))
-    if expected_type == "Multiple Choice" and raw_answer in option_text:
-        answer = raw_answer
-    else:
-        answer = _clean_answer(raw_answer)
-
-    if not question:
-        raise ValueError(f"Question {index} has empty question text")
-    if not answer:
-        raise ValueError(f"Question {index} has an empty answer")
-
     normalized_question = re.sub(r"\s+", " ", question.casefold()).strip()
     if normalized_question in seen_questions:
         raise ValueError(f"Question {index} duplicates an earlier question")
+    seen_questions.add(normalized_question)
+
+    if not isinstance(options, list):
+        raise ValueError(f"Question {index} must include an options array")
+    option_text = [_clean_text(option) for option in options]
+    if any(not option for option in option_text):
+        raise ValueError(f"Question {index} contains an empty option")
 
     if expected_type == "Multiple Choice":
         if len(option_text) != 4 or len({option.casefold() for option in option_text}) != 4:
@@ -464,24 +415,13 @@ def _validate_item(
         if option_text != ["True", "False"] or answer not in option_text:
             raise ValueError(f"Question {index} must use True/False options and answer")
     elif expected_type == "Identification":
-        word_count = len(answer.split())
-        if word_count > IDENTIFICATION_MAX_WORDS:
-            raise ValueError(
-                f"Question {index} Identification answer has {word_count} words (max {IDENTIFICATION_MAX_WORDS} words)"
-            )
-        if len(answer) > IDENTIFICATION_MAX_CHARS:
-            raise ValueError(
-                f"Question {index} Identification answer is {len(answer)} chars (max {IDENTIFICATION_MAX_CHARS} chars)"
-            )
+        if option_text or len(answer.split()) > 8 or len(answer) > 100:
+            raise ValueError(f"Question {index} must have one short answer and no options")
         if re.search(rf"\b{re.escape(answer.casefold())}\b", normalized_question):
             raise ValueError(f"Question {index} reveals its answer")
     elif expected_type == "Open Ended":
-        if len(answer) < 20:
-            raise ValueError(
-                f"Question {index} Open Ended answer is too short ({len(answer)} chars; min 20 chars)"
-            )
-
-    seen_questions.add(normalized_question)
+        if option_text or len(answer) < 20:
+            raise ValueError(f"Question {index} needs a substantive model answer")
 
     item["question"] = question
     item["answer"] = answer
@@ -662,7 +602,7 @@ async def generate_quiz(
 
     raw_bytes = None
     if source_type == "file" and file_base64 and file_mime_type:
-        raw_bytes = _decode_file_base64(file_base64)
+        raw_bytes = base64.b64decode(file_base64)
 
     fallback_notice: Optional[str] = None
     effective_mode = generation_mode or "fast"
@@ -693,12 +633,7 @@ async def generate_quiz(
 
     schema_cls = CompactGeneratedQuiz if effective_mode == "fast" else GeneratedQuiz
 
-    async def _call_router(
-        prompt_text: str,
-        batch_count: int,
-        *,
-        temperature: float = 0.0,
-    ) -> CompactGeneratedQuiz | GeneratedQuiz:
+    async def _call_router(prompt_text: str, batch_count: int) -> CompactGeneratedQuiz | GeneratedQuiz:
         return await generate_structured(
             prompt_text,
             schema_cls,
@@ -707,7 +642,6 @@ async def generate_quiz(
             mime_type=(file_mime_type if source_type == "file" else None),
             generation_mode=effective_mode,
             batch_size=batch_count,
-            temperature=temperature,
         )
 
     async def _generate_batch(batch: dict) -> list[dict]:
@@ -733,95 +667,80 @@ async def generate_quiz(
             )
 
         async with semaphore:
-            valid_items: list[dict] = []
-            seen_local: set[str] = set()
             last_error = "unknown validation error"
             attempts = 0
-            while attempts < MAX_GENERATION_ATTEMPTS and len(valid_items) < b_count:
+            while attempts < MAX_GENERATION_ATTEMPTS:
                 attempts += 1
-                missing = b_count - len(valid_items)
-                temperature = 0.0 if attempts == 1 else RETRY_TEMPERATURE
-
-                if attempts == 1:
-                    attempt_prompt = b_prompt
-                elif not valid_items:
-                    attempt_prompt = (
-                        f"{b_prompt}\n"
-                        f"The previous response failed validation: {last_error}.\n"
+                attempt_prompt = b_prompt
+                if attempts > 1:
+                    attempt_prompt += (
+                        f"\nThe previous response failed validation: {last_error}.\n"
                         "Generate a complete replacement array. Do not return a partial repair."
-                    )
-                else:
-                    attempt_prompt = _top_up_prompt(
-                        b_prompt,
-                        valid_items,
-                        b_expected,
-                        missing,
-                        generation_mode=effective_mode,
-                    ) + (
-                        f"\nPrevious validation failure(s) to avoid: {last_error}.\n"
-                        "Ensure every generated item strictly satisfies all format and length rules."
                     )
 
                 try:
                     raw_items = [
                         normalize_generated_item(item)
-                        for item in (
-                            await _call_router(attempt_prompt, missing, temperature=temperature)
-                        ).items
+                        for item in (await _call_router(attempt_prompt, b_count)).items
                     ]
+                    if b_section:
+                        for item in raw_items:
+                            if not item.get("section_name"):
+                                item["section_name"] = b_section
+
+                    if len(raw_items) > b_count:
+                        trimmed = _trim_to_expected(raw_items, b_expected)
+                        if trimmed is not None:
+                            logger.info(
+                                "ai_generator trimmed %d surplus item(s): %d -> %d",
+                                len(raw_items) - len(trimmed),
+                                len(raw_items),
+                                len(trimmed),
+                            )
+                            raw_items[:] = trimmed
+
+                    if len(raw_items) == b_count:
+                        seen_local: set[str] = set()
+                        for idx_local, item in enumerate(raw_items):
+                            _validate_item(item, b_type, b_section, seen_local, idx_local + 1)
+                    elif len(raw_items) < b_count:
+                        raw_items = _validate_items_prefix(raw_items, b_expected)
+                        while len(raw_items) < b_count and attempts < MAX_GENERATION_ATTEMPTS:
+                            attempts += 1
+                            missing = b_count - len(raw_items)
+                            top_prompt = _top_up_prompt(
+                                b_prompt, raw_items, b_expected, missing, generation_mode=effective_mode
+                            )
+                            try:
+                                new_items = [
+                                    normalize_generated_item(item)
+                                    for item in (await _call_router(top_prompt, missing)).items
+                                ]
+                                if b_section:
+                                    for item in new_items:
+                                        if not item.get("section_name"):
+                                            item["section_name"] = b_section
+                            except (ValueError, json.JSONDecodeError) as error:
+                                last_error = str(error)
+                                break
+                            appended = _validate_new_items(new_items, raw_items, b_expected)
+                            if not appended:
+                                last_error = f"top-up call produced no valid items (expected {missing} more)"
+                                break
+                            raw_items.extend(appended[:missing])
+                        if len(raw_items) != b_count:
+                            raise ValueError(
+                                f"Expected exactly {b_count} items but received {len(raw_items)}"
+                            )
+                    else:
+                        raise ValueError(
+                            f"Expected exactly {b_count} items but received {len(raw_items)}"
+                        )
+                    return raw_items
                 except (ValueError, json.JSONDecodeError) as error:
                     last_error = str(error)
-                    logger.warning(
-                        "ai_generator %s batch attempt %d/%d failed parsing: %s",
-                        b_type,
-                        attempts,
-                        MAX_GENERATION_ATTEMPTS,
-                        last_error,
-                    )
-                    continue
                 except LLMRouterError:
                     raise
-
-                if b_section:
-                    for item in raw_items:
-                        if not item.get("section_name"):
-                            item["section_name"] = b_section
-
-                if not raw_items:
-                    last_error = f"Expected {missing} items but received 0"
-                    continue
-
-                batch_errors: list[str] = []
-                for raw_idx, item in enumerate(raw_items, start=1):
-                    if len(valid_items) >= b_count:
-                        break
-                    try:
-                        _validate_item(item, b_type, b_section, seen_local, raw_idx)
-                    except ValueError as err:
-                        reason = str(err)
-                        batch_errors.append(reason)
-                        logger.warning(
-                            "ai_generator dropped invalid item in %s batch (attempt %d/%d): %s",
-                            b_type,
-                            attempts,
-                            MAX_GENERATION_ATTEMPTS,
-                            reason,
-                        )
-                        continue
-                    item["question_number"] = len(valid_items) + 1
-                    valid_items.append(item)
-
-                if len(valid_items) == b_count:
-                    return valid_items
-
-                still_missing = b_count - len(valid_items)
-                if batch_errors:
-                    last_error = "; ".join(dict.fromkeys(batch_errors))
-                else:
-                    last_error = (
-                        f"Expected {missing} valid items but received {len(raw_items)} "
-                        f"({still_missing} still needed)"
-                    )
 
             raise ValueError(
                 f"AI generated an invalid assessment batch after {MAX_GENERATION_ATTEMPTS} attempts: {last_error}"

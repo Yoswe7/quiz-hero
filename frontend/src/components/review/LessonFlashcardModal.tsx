@@ -250,7 +250,7 @@ export default function LessonFlashcardModal({
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/70 px-4 py-8 text-center transition hover:border-cvsu-green hover:bg-cvsu-light/30">
               <input
                 type="file"
-                accept=".pdf,.docx,.pptx,.txt,.md"
+                accept=".pdf,.docx,.txt,.md"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -258,7 +258,7 @@ export default function LessonFlashcardModal({
                 {selectedFile ? selectedFile.name : "Click to choose a lesson file"}
               </span>
               <span className="mt-1 text-xs text-stone-500">
-                Supports PDF, DOCX, PPTX, TXT, or Markdown
+                Supports PDF, DOCX, TXT, or Markdown
               </span>
             </label>
           )}

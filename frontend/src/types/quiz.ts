@@ -134,7 +134,6 @@ export interface QuizDetail {
   is_completed?: boolean;
   retake_locked?: boolean;
   lock_reason?: string | null;
-  attempt_id?: number | null;
   questions: StudentQuestion[];
 }
 

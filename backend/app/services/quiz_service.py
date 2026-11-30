@@ -8,7 +8,6 @@ import logging
 import random
 import uuid
 import weakref
-from datetime import datetime, timezone
 from typing import AsyncGenerator, Optional
 from collections import defaultdict
 
@@ -23,15 +22,7 @@ from app.schemas.quiz import QuizRequest
 from app.models import Quiz, Question, Option, Classroom, CourseMaterial, MaterialQuestionPool
 from app.core.config import GROQ_MAX_IMAGE_BYTES
 from app.services.ai_generator import generate_quiz, _expected_items
-from app.services.llm_router import (
-    DOCX_MIME,
-    PPTX_MIME,
-    _analyze_pdf,
-    _extract_docx_text,
-    _extract_pdf_text,
-    _extract_pptx_text,
-    generate_structured,
-)
+from app.services.llm_router import DOCX_MIME, _analyze_pdf, _extract_pdf_text, _extract_docx_text, generate_structured
 
 logger = logging.getLogger("quiz_hero.quiz_service")
 SessionLocal = async_session_maker
@@ -58,7 +49,6 @@ def compute_question_fingerprint(question_text: str) -> str:
 ALLOWED_MIME_TYPES = {
     "application/pdf",
     DOCX_MIME,
-    PPTX_MIME,
     "image/jpeg",
     "image/jpg",
     "image/png",
@@ -123,36 +113,13 @@ def validate_source_payload(request: QuizRequest) -> None:
                 detail=f"File exceeds maximum allowed size ({MAX_FILE_BYTES // (1024 * 1024)}MB). Please upload a smaller file.",
             )
 
-        mime_lower = (request.file_mime_type or "").lower()
-        name_lower = (request.file_name or "").lower()
-        if mime_lower == "application/vnd.ms-powerpoint" or name_lower.endswith(".ppt"):
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    "Legacy .ppt files are not supported. Save or export the "
-                    "presentation as .pptx and upload it again."
-                ),
-            )
-
-        if request.file_mime_type and mime_lower not in ALLOWED_MIME_TYPES:
+        if request.file_mime_type and request.file_mime_type.lower() not in ALLOWED_MIME_TYPES:
             raise HTTPException(
                 status_code=415,
-                detail=f"Unsupported file format '{request.file_mime_type}'. Supported: PDF, DOCX, PPTX, JPEG, PNG, WebP.",
+                detail=f"Unsupported file format '{request.file_mime_type}'. Supported: PDF, DOCX, JPEG, PNG, WebP.",
             )
         if not request.file_mime_type:
             raise HTTPException(status_code=400, detail="File content type is required.")
-
-        if mime_lower == PPTX_MIME or name_lower.endswith(".pptx"):
-            raw_bytes = _decode_base64_file(request.file_base64)
-            if not _extract_pptx_text(raw_bytes).strip():
-                raise HTTPException(
-                    status_code=400,
-                    detail=(
-                        "No readable text could be extracted from this presentation. "
-                        "The file may be corrupt or renamed from a legacy .ppt. "
-                        "Save or export it as .pptx and try again."
-                    ),
-                )
         if (
             request.file_mime_type
             and request.file_mime_type.lower().startswith("image/")
@@ -191,8 +158,6 @@ def _extract_material_text(raw_bytes: bytes, mime_type: Optional[str], filename:
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     } or name.endswith(".docx"):
         return _extract_docx_text(raw_bytes)
-    if mime == PPTX_MIME or name.endswith(".pptx"):
-        return _extract_pptx_text(raw_bytes)
     if mime.startswith("text/") or name.endswith((".txt", ".md", ".csv")):
         try:
             return raw_bytes.decode("utf-8")
@@ -565,14 +530,6 @@ async def assemble_quiz_from_pool_and_llm(
     return questions_data, fallback_notice, False
 
 
-def _as_utc(value: Optional[datetime]) -> Optional[datetime]:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
-
-
 async def prepare_publish_context(
     request: QuizRequest,
     user_email: str,
@@ -584,9 +541,7 @@ async def prepare_publish_context(
             status_code=400,
             detail="Assign this assessment to a class or at least one verified CvSU student email.",
         )
-    norm_available_from = _as_utc(request.available_from)
-    norm_due_at = _as_utc(request.due_at)
-    if norm_available_from and norm_due_at and norm_available_from >= norm_due_at:
+    if request.available_from and request.due_at and request.available_from >= request.due_at:
         raise HTTPException(status_code=400, detail="The availability start must be before the deadline.")
     if request.classroom_id:
         classroom_result = await db.execute(

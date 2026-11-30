@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { compressAvatarImage } from "@/lib/compress-avatar-image";
 
 const INITIALS_PRESETS = [
   {
@@ -43,6 +44,8 @@ export default function StudentSettingsPage() {
   const [username, setUsername] = useState("");
   const [selectedPreset, setSelectedPreset] = useState<string>("sage");
   const [customAvatarDataUrl, setCustomAvatarDataUrl] = useState<string>("");
+  const [avatarRemoved, setAvatarRemoved] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string>("");
 
   useEffect(() => {
@@ -59,31 +62,34 @@ export default function StudentSettingsPage() {
     );
     setSelectedPreset(saved?.selectedPreset || "sage");
     setCustomAvatarDataUrl(saved?.customAvatarDataUrl || "");
+    setAvatarRemoved(saved?.avatarRemoved === true);
   }, [user]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
 
-    if (file.size > 1.5 * 1024 * 1024) {
-      setSavedMessage("Please choose an image smaller than 1.5 MB.");
-      return;
+    setIsProcessingImage(true);
+    setSavedMessage("Processing photo...");
+    try {
+      const dataUrl = await compressAvatarImage(file);
+      setCustomAvatarDataUrl(dataUrl);
+      setSelectedPreset("custom");
+      setAvatarRemoved(false);
+      setSavedMessage("");
+    } catch (error) {
+      setSavedMessage(
+        error instanceof Error ? error.message : "Could not process this image."
+      );
+    } finally {
+      setIsProcessingImage(false);
     }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setCustomAvatarDataUrl(reader.result);
-        setSelectedPreset("custom");
-        setSavedMessage("");
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || isProcessingImage) return;
 
     const cleanName = fullName.trim() || user.full_name || user.name || "Student";
     const cleanUsername = username
@@ -97,6 +103,7 @@ export default function StudentSettingsPage() {
       username: cleanUsername || "student",
       selectedPreset,
       customAvatarDataUrl: selectedPreset === "custom" ? customAvatarDataUrl : "",
+      avatarRemoved: selectedPreset !== "custom" && avatarRemoved,
     };
 
     localStorage.setItem(storageKey, JSON.stringify(profilePayload));
@@ -111,6 +118,19 @@ export default function StudentSettingsPage() {
             parsed.username = profilePayload.username;
             if (profilePayload.customAvatarDataUrl) {
               parsed.avatar_url = profilePayload.customAvatarDataUrl;
+            } else {
+              if (
+                typeof parsed.avatar_url === "string" &&
+                parsed.avatar_url.startsWith("data:image/")
+              ) {
+                delete parsed.avatar_url;
+              }
+              if (
+                typeof parsed.avatar === "string" &&
+                parsed.avatar.startsWith("data:image/")
+              ) {
+                delete parsed.avatar;
+              }
             }
             localStorage.setItem(key, JSON.stringify(parsed));
           }
@@ -174,8 +194,11 @@ export default function StudentSettingsPage() {
                   <button
                     key={preset.id}
                     type="button"
+                    disabled={isProcessingImage}
                     onClick={() => {
                       setSelectedPreset(preset.id);
+                      setCustomAvatarDataUrl("");
+                      setAvatarRemoved(true);
                       setSavedMessage("");
                     }}
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
@@ -195,14 +218,30 @@ export default function StudentSettingsPage() {
               })}
 
               <label className="cursor-pointer rounded-xl border border-dashed border-[#5b7f2c] bg-[#eef5e9]/40 px-3.5 py-2.5 text-xs font-semibold text-cvsu-dark transition hover:bg-[#eef5e9]">
-                Upload Photo
+                {isProcessingImage ? "Processing..." : "Upload Photo"}
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleImageUpload}
                   className="hidden"
+                  disabled={isProcessingImage}
                 />
               </label>
+              {selectedPreset === "custom" && customAvatarDataUrl && (
+                <button
+                  type="button"
+                  disabled={isProcessingImage}
+                  onClick={() => {
+                    setCustomAvatarDataUrl("");
+                    setSelectedPreset("sage");
+                    setAvatarRemoved(true);
+                    setSavedMessage("Photo removed. Save changes to use your initials.");
+                  }}
+                  className="cursor-pointer rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50"
+                >
+                  Remove Photo
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -268,6 +307,7 @@ export default function StudentSettingsPage() {
         <div className="flex justify-end pt-2">
           <button
             type="submit"
+            disabled={isProcessingImage}
             className="rounded-xl bg-[#5b7f2c] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-2xs transition hover:bg-cvsu-dark cursor-pointer"
           >
             Save Changes
