@@ -69,6 +69,9 @@ class ClassroomResponse(BaseModel):
     invite_code: str
     created_by_email: str
 
+class QuizClassroomUpdateRequest(BaseModel):
+    classroom_id: str | None = None
+
 class StudentAnswerSubmission(BaseModel):
     question: str
     user_answer: str
