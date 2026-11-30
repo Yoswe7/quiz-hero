@@ -453,8 +453,8 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
             <span className="relative inline-flex rounded-full h-3 w-3 bg-cvsu-vibrant" />
           </span>
 
-          <div className="w-6 h-6 rounded-lg bg-cvsu-vibrant text-cvsu-dark flex items-center justify-center font-bold text-xs">
-            <IconCvSU size={14} />
+          <div className="w-6 h-6 rounded-lg bg-transparent text-cvsu-dark flex items-center justify-center font-bold text-xs">
+            <IconCvSU size={40} />
           </div>
 
           <div className="text-left hidden sm:block">
@@ -482,8 +482,8 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
             {/* Header */}
             <div className="p-4 bg-cvsu-dark text-white flex items-center justify-between shadow-xs">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-cvsu-vibrant text-cvsu-dark flex items-center justify-center font-bold shadow-xs">
-                  <IconCvSU size={18} />
+                <div className="w-9 h-9 rounded-xl bg-transparent text-cvsu-dark flex items-center justify-center font-bold shadow-xs">
+                  <IconCvSU size={40} />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">

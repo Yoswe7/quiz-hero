@@ -43,6 +43,7 @@ export default function FacultySettingsPage() {
   const [username, setUsername] = useState("");
   const [selectedPreset, setSelectedPreset] = useState<string>("sage");
   const [customAvatarDataUrl, setCustomAvatarDataUrl] = useState<string>("");
+  const [avatarRemoved, setAvatarRemoved] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string>("");
 
   useEffect(() => {
@@ -64,11 +65,13 @@ export default function FacultySettingsPage() {
     );
     setSelectedPreset(saved?.selectedPreset || "sage");
     setCustomAvatarDataUrl(saved?.customAvatarDataUrl || "");
+    setAvatarRemoved(saved?.avatarRemoved === true);
   }, [user]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
 
     if (file.size > 1.5 * 1024 * 1024) {
       setSavedMessage("Please choose an image smaller than 1.5 MB.");
@@ -80,6 +83,7 @@ export default function FacultySettingsPage() {
       if (typeof reader.result === "string") {
         setCustomAvatarDataUrl(reader.result);
         setSelectedPreset("custom");
+        setAvatarRemoved(false);
         setSavedMessage("");
       }
     };
@@ -103,6 +107,7 @@ export default function FacultySettingsPage() {
       username: cleanUsername || "faculty",
       selectedPreset,
       customAvatarDataUrl: selectedPreset === "custom" ? customAvatarDataUrl : "",
+      avatarRemoved: selectedPreset !== "custom" && avatarRemoved,
     };
 
     localStorage.setItem(storageKey, JSON.stringify(profilePayload));
@@ -117,6 +122,19 @@ export default function FacultySettingsPage() {
             parsed.username = profilePayload.username;
             if (profilePayload.customAvatarDataUrl) {
               parsed.avatar_url = profilePayload.customAvatarDataUrl;
+            } else {
+              if (
+                typeof parsed.avatar_url === "string" &&
+                parsed.avatar_url.startsWith("data:image/")
+              ) {
+                delete parsed.avatar_url;
+              }
+              if (
+                typeof parsed.avatar === "string" &&
+                parsed.avatar.startsWith("data:image/")
+              ) {
+                delete parsed.avatar;
+              }
             }
             localStorage.setItem(key, JSON.stringify(parsed));
           }
@@ -184,6 +202,8 @@ export default function FacultySettingsPage() {
                     type="button"
                     onClick={() => {
                       setSelectedPreset(preset.id);
+                      setCustomAvatarDataUrl("");
+                      setAvatarRemoved(true);
                       setSavedMessage("");
                     }}
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
@@ -211,6 +231,20 @@ export default function FacultySettingsPage() {
                   className="hidden"
                 />
               </label>
+              {selectedPreset === "custom" && customAvatarDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomAvatarDataUrl("");
+                    setSelectedPreset("sage");
+                    setAvatarRemoved(true);
+                    setSavedMessage("Photo removed. Save changes to use your initials.");
+                  }}
+                  className="rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 cursor-pointer"
+                >
+                  Remove Photo
+                </button>
+              )}
             </div>
           </div>
         </div>
