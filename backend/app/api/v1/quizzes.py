@@ -41,12 +41,22 @@ from app.crud.crud_quiz import (
     update_quiz,
     assign_student_to_quiz,
     quiz_is_assigned_to_student,
+    quiz_is_assigned_to_student_or_class,
+    quiz_availability_status,
     quiz_is_visible_to_student,
     get_student_class_ids,
 )
 from app.core.rate_limit import ai_concurrency_limit, rate_limit
 
 router = APIRouter()
+
+
+def _normalize_utc_datetime(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 @router.post("/generate-quiz")
@@ -218,7 +228,7 @@ async def list_quizzes_endpoint(
         quizzes = [
             q for q in quizzes
             if q.review_status == "published"
-            and quiz_is_visible_to_student(q, current_user.email, class_ids)
+            and quiz_is_assigned_to_student_or_class(q, current_user.email, class_ids)
         ]
         if quizzes:
             sub_result = await db.execute(
@@ -274,12 +284,13 @@ async def list_quizzes_endpoint(
                 "quiz_type": q.quiz_type,
                 "question_count": q.question_count,
                 "created_by_email": q.created_by_email,
-                "created_at": q.created_at,
+                "created_at": _normalize_utc_datetime(q.created_at),
                 "course_code": q.course_code,
                 "class_section": q.class_section,
                 "classroom_id": q.classroom_id,
-                "available_from": q.available_from,
-                "due_at": q.due_at,
+                "available_from": _normalize_utc_datetime(q.available_from),
+                "due_at": _normalize_utc_datetime(q.due_at),
+                "availability_status": quiz_availability_status(q),
                 "assigned_student_emails": q.assigned_student_emails or [],
                 "assigned_count": assigned_count,
                 "review_status": q.review_status,
@@ -495,11 +506,11 @@ async def get_quiz_endpoint(
         quiz_type=quiz.quiz_type,
         question_count=quiz.question_count,
         created_by_email=quiz.created_by_email,
-        created_at=quiz.created_at,
+        created_at=_normalize_utc_datetime(quiz.created_at),
         course_code=quiz.course_code,
         class_section=quiz.class_section,
-        available_from=quiz.available_from,
-        due_at=quiz.due_at,
+        available_from=_normalize_utc_datetime(quiz.available_from),
+        due_at=_normalize_utc_datetime(quiz.due_at),
         question_time_limit_seconds=quiz.question_time_limit_seconds,
         allow_retakes=quiz.allow_retakes,
         max_attempts=quiz.max_attempts,

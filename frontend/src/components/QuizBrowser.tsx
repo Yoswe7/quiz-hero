@@ -146,7 +146,9 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
       ) : (
         <div className="space-y-4">
           {quizzes.map((quiz) => {
-            const isLocked = Boolean(quiz.retake_locked);
+            const availabilityStatus = quiz.availability_status ?? "available";
+            const isNotAvailable = availabilityStatus !== "available";
+            const isLocked = Boolean(quiz.retake_locked) || isNotAvailable;
             return (
               <button
                 key={quiz.id}
@@ -175,6 +177,16 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
                     <span className="inline-flex items-center rounded-full border border-cvsu-green/30 bg-cvsu-light px-3 py-1 text-[11px] font-bold text-cvsu-green">
                       Verified &amp; Published
                     </span>
+                    {availabilityStatus === "upcoming" && (
+                      <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800">
+                        Available from {formatManilaDateTime(quiz.available_from)}
+                      </span>
+                    )}
+                    {availabilityStatus === "closed" && (
+                      <span className="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-700">
+                        Deadline passed
+                      </span>
+                    )}
                     {quiz.is_completed && (
                       <span
                         className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold ${
@@ -219,7 +231,11 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
                   </div>
                   {isLocked && (
                     <p className="text-[11px] font-medium text-stone-500">
-                      {!quiz.allow_retakes
+                      {availabilityStatus === "upcoming"
+                        ? "This assigned assessment will unlock at the scheduled time."
+                        : availabilityStatus === "closed"
+                          ? "This assigned assessment is closed."
+                          : !quiz.allow_retakes
                         ? "Already submitted. Retakes are disabled by your instructor."
                         : "Maximum number of attempts reached."}
                     </p>
