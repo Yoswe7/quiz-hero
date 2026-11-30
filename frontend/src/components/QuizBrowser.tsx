@@ -35,9 +35,13 @@ const FORMAT_ICONS: Record<QuizType, React.ReactNode> = {
 export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
   const { user } = useAuth();
   const joinDraftKey = `quiz-hero:draft:join-class:${user?.email?.toLowerCase() || "anonymous"}`;
-  const { data: quizzes = [], isLoading, refetch } = useQuery({
-    queryKey: ["quizzes"],
+  const { data: quizzes = [], isLoading, isFetching, refetch } = useQuery({
+    queryKey: ["quizzes", "student", user?.email?.toLowerCase() ?? "anonymous"],
     queryFn: fetchQuizzes,
+    enabled: Boolean(user),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
   const [inviteCode, setInviteCode] = useState(() => readDraft<string>(joinDraftKey) || "");
   const [joinMessage, setJoinMessage] = useState("");
@@ -69,10 +73,10 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
           <button
             type="button"
             onClick={loadQuizzes}
-            disabled={isLoading}
+            disabled={isLoading || isFetching}
             className="px-4 py-2 bg-[#F7F7F2] hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs btn-tactile hover:-translate-y-0.5 cursor-pointer"
           >
-            <IconRefresh size={14} className={isLoading ? "animate-spin" : ""} />
+            <IconRefresh size={14} className={isLoading || isFetching ? "animate-spin" : ""} />
             <span>Refresh</span>
           </button>
           <button

@@ -1130,6 +1130,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
         await publishAssessment(previewQuizId);
         setPreviewReviewStatus("published");
         setSuccessMessage(`Assessment "${previewTopic}" was approved and published.`);
+        await queryClient.invalidateQueries({ queryKey: ["quizzes"] });
         await loadQuizzes();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to publish assessment.");

@@ -341,11 +341,12 @@ async def list_classrooms_endpoint(
             )
         )
         return result.scalars().all()
+    normalized_email = current_user.email.strip().lower()
     result = await db.execute(
         select(Classroom)
         .join(ClassroomMembership, ClassroomMembership.classroom_id == Classroom.id)
         .where(
-            ClassroomMembership.student_email == current_user.email,
+            ClassroomMembership.student_email == normalized_email,
             Classroom.is_active.is_(True),
         )
     )
@@ -455,14 +456,15 @@ async def join_classroom_endpoint(
     classroom = result.scalar_one_or_none()
     if not classroom:
         raise HTTPException(status_code=404, detail="Class invite code not found or inactive.")
+    normalized_email = current_user.email.strip().lower()
     existing = await db.execute(
         select(ClassroomMembership).where(
             ClassroomMembership.classroom_id == classroom.id,
-            ClassroomMembership.student_email == current_user.email,
+            ClassroomMembership.student_email == normalized_email,
         )
     )
     if not existing.scalar_one_or_none():
-        db.add(ClassroomMembership(classroom_id=classroom.id, student_email=current_user.email))
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_email=normalized_email))
         await db.commit()
     return classroom
 
