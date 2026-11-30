@@ -150,6 +150,8 @@ export interface GradeSubmission {
   raw_score: number;
   adjusted_score: number | null;
   final_score: number;
+  tab_switch_events?: string[];
+  integrity_penalty_points?: number;
   is_verified: boolean;
   faculty_remarks: string | null;
   reviewed_at: string | null;

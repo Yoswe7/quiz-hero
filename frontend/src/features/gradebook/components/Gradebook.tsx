@@ -323,6 +323,21 @@ export default function Gradebook({ role, studentName, studentEmail, onBack }: P
 
             {/* Modal Body: Answer-by-Answer Review */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1 bg-[#F7F7F2]/40">
+              {(selectedSubmission.tab_switch_events?.length ?? 0) > 0 && (
+                <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+                  <h3 className="font-bold">
+                    Tab-switch events: {selectedSubmission.tab_switch_events?.length} · penalty: {selectedSubmission.integrity_penalty_points ?? 0} percentage points
+                  </h3>
+                  <ul className="mt-2 space-y-1">
+                    {selectedSubmission.tab_switch_events?.map((event, index) => (
+                      <li key={`${event}-${index}`}>{new Date(event).toLocaleString()}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-amber-900">
+                    These are browser visibility events and do not prove why the page became hidden.
+                  </p>
+                </section>
+              )}
               {!selectedSubmission.answers || selectedSubmission.answers.length === 0 ? (
                 <p className="text-xs text-stone-500 text-center py-6">No itemized answer breakdown recorded for this submission.</p>
               ) : (

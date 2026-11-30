@@ -15,9 +15,11 @@ interface Props {
   studentEmail: string;
   questions: StudentQuestion[];
   quizType: QuizType;
-  onComplete: (answers: StudentQuizAnswerInput[]) => void;
+  onComplete: (answers: StudentQuizAnswerInput[], tabSwitchEvents: string[]) => void;
   questionTimeLimitSeconds?: number | null;
 }
+
+const TAB_SWITCH_PENALTY_PERCENTAGE_POINTS = 5;
 
 interface QuizDraft {
   currentIndex: number;
@@ -64,6 +66,7 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
   const [recordedAnswers, setRecordedAnswers] = useState<StudentQuizAnswerInput[]>(
     restoredState.initialAnswers
   );
+  const [tabSwitchEvents, setTabSwitchEvents] = useState<string[]>([]);
   const [showRestoredDraft, setShowRestoredDraft] = useState(restoredState.hasDraft);
   const [timerSnapshot, setTimerSnapshot] = useState<TimerSnapshot | null>(() =>
     questionTimeLimitSeconds
@@ -77,6 +80,7 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
   const hasCompletedRef = useRef(false);
   const hasTimedOutRef = useRef(false);
   const recordedAnswersRef = useRef(recordedAnswers);
+  const tabSwitchEventsRef = useRef(tabSwitchEvents);
   const textInputRef = useRef(textInput);
   const answerInputRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   const handleTimeUpRef = useRef<() => void>(() => {});
@@ -110,6 +114,20 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
   useEffect(() => {
     recordedAnswersRef.current = recordedAnswers;
   }, [recordedAnswers]);
+
+  useEffect(() => {
+    if (!questionTimeLimitSeconds) return;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "hidden" || hasCompletedRef.current) return;
+      const updatedEvents = [...tabSwitchEventsRef.current, new Date().toISOString()];
+      tabSwitchEventsRef.current = updatedEvents;
+      setTabSwitchEvents(updatedEvents);
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [questionTimeLimitSeconds]);
 
   useEffect(() => {
     if (!question || hasCompletedRef.current) return;
@@ -147,7 +165,7 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
       hasCompletedRef.current = true;
       setIsSubmitting(true);
       clearDraft(draftKey);
-      onComplete(updated);
+      onComplete(updated, tabSwitchEventsRef.current);
     }
   }, [currentIndex, questions, quizType, draftKey, onComplete]);
 
@@ -206,7 +224,7 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
         hasCompletedRef.current = true;
         setIsSubmitting(true);
         clearDraft(draftKey);
-        onComplete(updated);
+        onComplete(updated, tabSwitchEventsRef.current);
       }
     },
     [isAnswerLocked, currentIndex, question, questions.length, onComplete, draftKey]
@@ -268,6 +286,18 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
 
   return (
     <div className="view-transition space-y-9">
+      {questionTimeLimitSeconds && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950" role="status">
+          <p className="font-bold">
+            Timed assessment: each time this page becomes hidden, {TAB_SWITCH_PENALTY_PERCENTAGE_POINTS} percentage points will be deducted from your score.
+          </p>
+          <p className="mt-1 text-amber-900">
+            {tabSwitchEvents.length > 0
+              ? `${tabSwitchEvents.length} event${tabSwitchEvents.length === 1 ? "" : "s"} detected so far.`
+              : "Browser visibility changes can also be caused by system interruptions."}
+          </p>
+        </div>
+      )}
       {showRestoredDraft && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-cvsu-green/30 bg-cvsu-light px-4 py-3 text-xs font-semibold text-cvsu-green" role="status">
           <span>Your previous session was restored.</span>

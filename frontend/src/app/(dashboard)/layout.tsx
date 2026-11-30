@@ -276,22 +276,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </span>
                 </button>
                 <Link href="/studio" className="flex items-center gap-3 group shrink-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cvsu-vibrant text-cvsu-dark shadow-sm transition-transform group-hover:scale-105">
-                    <IconCvSU size={22} />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-syne text-base tracking-tight text-white transition-colors group-hover:text-cvsu-vibrant sm:text-lg">
-                        Quiz Hero
-                      </span>
-                      <span className="rounded-full bg-cvsu-vibrant px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cvsu-dark">
-                        CvSU
-                      </span>
-                    </div>
-                    <p className="hidden text-[11px] font-medium text-white/60 sm:block">
-                      Cavite State University &bull; Faculty Studio
-                    </p>
-                  </div>
+                  <IconCvSU size={60} className="shrink-0 object-contain" />
+                  <p className="hidden text-[11px] font-medium text-white/60 sm:block">
+                    Cavite State University &bull; Faculty Studio
+                  </p>
                 </Link>
               </div>
 
@@ -526,22 +514,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </button>
 
             <Link href="/dashboard" className="flex items-center gap-3 group shrink-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cvsu-vibrant text-cvsu-dark shadow-sm transition-transform group-hover:scale-105">
-                <IconCvSU size={22} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-syne text-base tracking-tight text-white transition-colors group-hover:text-cvsu-vibrant sm:text-lg">
-                    Quiz Hero
-                  </span>
-                  <span className="rounded-full bg-cvsu-vibrant px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cvsu-dark">
-                    CvSU
-                  </span>
-                </div>
-                <p className="hidden text-[11px] font-medium text-white/60 sm:block">
-                  Cavite State University &bull; Student Studio
-                </p>
-              </div>
+              <IconCvSU size={65} className="shrink-0 object-contain" />
+              <p className="hidden text-[11px] font-medium text-white/60 sm:block">
+                Cavite State University &bull; Student Studio
+              </p>
             </Link>
           </div>
 

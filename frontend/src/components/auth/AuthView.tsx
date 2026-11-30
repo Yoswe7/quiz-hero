@@ -2,6 +2,7 @@
 
 import React, { ReactNode } from "react";
 import Link from "next/link";
+import { IconCvSU } from "@/components/icons";
 
 interface AuthViewProps {
   mode: "signin" | "signup";
@@ -89,9 +90,7 @@ export function AuthView({
       {/* Header */}
       <header className="relative z-10 flex items-center justify-between w-full max-w-7xl mx-auto">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#00e699]/10 border border-[#00e699]/30 flex items-center justify-center">
-            <span className="font-bold text-[#00e699] text-xl">Q</span>
-          </div>
+          <IconCvSU size={65} className="shrink-0 object-contain" />
           <div>
             <h1 className="text-sm font-bold text-white tracking-wide">Quiz Hero</h1>
             <p className="text-[11px] text-[#a3c1b6]">Cavite State University - Imus City Campus</p>

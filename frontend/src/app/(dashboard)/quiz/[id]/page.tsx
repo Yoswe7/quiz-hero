@@ -22,6 +22,9 @@ export default function QuizPage() {
 
   const [view, setView] = useState<"quiz" | "results">("quiz");
   const [score, setScore] = useState(0);
+  const [percentage, setPercentage] = useState(0);
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
+  const [integrityPenaltyPoints, setIntegrityPenaltyPoints] = useState(0);
   const [answers, setAnswers] = useState<AnswerDetail[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hasSubmittedRef = useRef(false);
@@ -114,7 +117,10 @@ export default function QuizPage() {
     );
   }
 
-  const handleQuizComplete = async (rawAnswers: StudentQuizAnswerInput[]) => {
+  const handleQuizComplete = async (
+    rawAnswers: StudentQuizAnswerInput[],
+    tabSwitchEvents: string[]
+  ) => {
     if (!quizDetail) return;
     if (hasSubmittedRef.current) return;
     hasSubmittedRef.current = true;
@@ -128,10 +134,13 @@ export default function QuizPage() {
         quizDetail.topic,
         quizDetail.question_count,
         rawAnswers,
-        quizDetail.attempt_id
+        tabSwitchEvents
       );
 
       setScore(result.score ?? 0);
+      setPercentage(result.percentage ?? 0);
+      setTabSwitchCount(result.tab_switch_count ?? 0);
+      setIntegrityPenaltyPoints(result.integrity_penalty_points ?? 0);
       setAnswers(result.answers ?? []);
       setView("results");
     } catch (err: unknown) {
@@ -173,6 +182,9 @@ export default function QuizPage() {
         <ResultsScreen
           topic={quizDetail.topic}
           score={score}
+          percentage={percentage}
+          tabSwitchCount={tabSwitchCount}
+          integrityPenaltyPoints={integrityPenaltyPoints}
           totalQuestions={quizDetail.question_count}
           answers={answers}
           onSubmitAndContinue={handleReturnToDashboard}

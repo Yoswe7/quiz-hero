@@ -6,6 +6,9 @@ import { IconCheckCircle, IconXCircle, IconArrowRight } from "@/components/icons
 interface Props {
   topic: string;
   score: number;
+  percentage: number;
+  tabSwitchCount: number;
+  integrityPenaltyPoints: number;
   totalQuestions: number;
   answers: AnswerDetail[];
   onSubmitAndContinue: () => void;
@@ -14,11 +17,13 @@ interface Props {
 export default function ResultsScreen({
   topic,
   score,
+  percentage,
+  tabSwitchCount,
+  integrityPenaltyPoints,
   totalQuestions,
   answers,
   onSubmitAndContinue,
 }: Props) {
-  const percentage = Math.round((score / totalQuestions) * 100);
   const isPassed = percentage >= 70;
   
   const getLetterGrade = (p: number) => {
@@ -52,7 +57,7 @@ export default function ResultsScreen({
           <div className="h-12 w-px bg-white/20" />
           <div>
             <span className="text-4xl sm:text-5xl font-black text-white font-mono">{score} / {totalQuestions}</span>
-            <p className="text-xs text-white/70 font-medium mt-1">Correct Items</p>
+            <p className="text-xs text-white/70 font-medium mt-1">Score after deductions</p>
           </div>
           <div className="h-12 w-px bg-white/20" />
           <div>
@@ -65,6 +70,17 @@ export default function ResultsScreen({
           </div>
         </div>
       </div>
+
+      {tabSwitchCount > 0 && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="status">
+          <p className="font-bold">
+            Score deducted due to tab switching: {integrityPenaltyPoints} percentage points.
+          </p>
+          <p className="mt-1 text-xs">
+            {tabSwitchCount} browser visibility event{tabSwitchCount === 1 ? "" : "s"} recorded during this timed assessment.
+          </p>
+        </div>
+      )}
 
       {/* Question by Question Review */}
       <div className="space-y-4">

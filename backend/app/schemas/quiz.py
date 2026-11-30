@@ -80,10 +80,7 @@ class QuizSubmissionRequest(BaseModel):
     answers: list[dict[str, Any]]
     total_questions: int | None = None
     score: float | None = None
-    attempt_id: int | None = None
-
-class QuizClassroomUpdateRequest(BaseModel):
-    classroom_id: str | None = None
+    tab_switch_events: list[datetime] = Field(default_factory=list, max_length=1000)
 
 class GradeAnswerRequest(BaseModel):
     question: str
@@ -132,7 +129,6 @@ class StudentQuizDetailResponse(BaseModel):
     is_completed: bool = False
     retake_locked: bool = False
     lock_reason: str | None = None
-    attempt_id: int | None = None
     questions: list[StudentQuestionRead]
 
 class QuestionUpdate(BaseModel):
