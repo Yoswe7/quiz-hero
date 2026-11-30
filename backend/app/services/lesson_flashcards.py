@@ -8,8 +8,10 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 from app.services.llm_router import (
+    PPTX_MIME,
     _extract_docx_text,
     _extract_pdf_text,
+    _extract_pptx_text,
     generate_structured,
 )
 
@@ -43,7 +45,7 @@ def decode_and_extract_lesson_text(
     filename: str,
     mime_type: Optional[str] = None,
 ) -> str:
-    """Decode a base64 lesson file (PDF, DOCX, or plain text) and extract its text."""
+    """Decode a base64 lesson file (PDF, DOCX, PPTX, or plain text) and extract its text."""
     encoded = file_base64.strip()
     if encoded.startswith("data:"):
         _, separator, encoded = encoded.partition(",")
@@ -64,13 +66,15 @@ def decode_and_extract_lesson_text(
         or name.endswith(".docx")
     ):
         text = _extract_docx_text(raw_bytes)
+    elif mime == PPTX_MIME or name.endswith(".pptx"):
+        text = _extract_pptx_text(raw_bytes)
     elif mime.startswith("text/") or name.endswith((".txt", ".md", ".csv")):
         try:
             text = raw_bytes.decode("utf-8")
         except UnicodeDecodeError:
             text = raw_bytes.decode("latin-1", errors="replace")
     else:
-        raise ValueError("Unsupported file type. Upload a PDF, DOCX, TXT, or MD file.")
+        raise ValueError("Unsupported file type. Upload a PDF, DOCX, PPTX, TXT, or MD file.")
 
     cleaned = (text or "").strip()
     if not cleaned:

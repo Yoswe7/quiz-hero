@@ -302,6 +302,24 @@ export async function joinClassroom(inviteCode: string): Promise<Classroom> {
   });
 }
 
+export async function deleteClassroom(
+  classroomId: string
+): Promise<{ message: string; classroom_id: string; detached_quizzes: number }> {
+  return fetchWithAuth(`${API_URL}/classrooms/${classroomId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function moveQuizToClassroom(
+  quizId: string,
+  classroomId: string | null
+): Promise<{ message: string; quiz_id: string; classroom_id: string | null }> {
+  return fetchWithAuth(`${API_URL}/quizzes/${quizId}/classroom`, {
+    method: "PATCH",
+    body: JSON.stringify({ classroom_id: classroomId }),
+  });
+}
+
 export async function fetchClassroomMembers(classroomId: string): Promise<{
   classroom: Classroom;
   members: ClassroomMember[];
@@ -424,7 +442,8 @@ export async function submitQuiz(
   quizId: string,
   topic: string,
   totalQuestions: number,
-  answers: { question: string; user_answer: string }[] | AnswerDetail[]
+  answers: { question: string; user_answer: string }[] | AnswerDetail[],
+  attemptId?: number | null
 ): Promise<{
   message: string;
   status: string;
@@ -441,6 +460,7 @@ export async function submitQuiz(
       topic,
       total_questions: totalQuestions,
       answers,
+      ...(attemptId !== undefined && attemptId !== null ? { attempt_id: attemptId } : {}),
     }),
   });
 }

@@ -127,7 +127,8 @@ export default function QuizPage() {
         quizDetail.id,
         quizDetail.topic,
         quizDetail.question_count,
-        rawAnswers
+        rawAnswers,
+        quizDetail.attempt_id
       );
 
       setScore(result.score ?? 0);

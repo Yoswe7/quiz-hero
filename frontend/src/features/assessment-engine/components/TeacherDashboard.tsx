@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Question, QuizType, CvSUUser, PublishedQuiz, SourceMaterialType } from "@/types/quiz";
-import { publishQuiz, publishQuizStream, publishAssessment, fetchQuizzes, fetchClassrooms, fetchQuizAnswers, fetchQuizAttempts, gradeFacultyAttempt, deleteQuiz, assignStudentToQuiz, API_URL, fetchMaterials, prepareMaterial, retryMaterial, PreparedMaterial } from "@/lib/api";
+import { publishQuiz, publishQuizStream, publishAssessment, fetchQuizzes, fetchClassrooms, fetchQuizAnswers, fetchQuizAttempts, gradeFacultyAttempt, deleteQuiz, assignStudentToQuiz, moveQuizToClassroom, fetchClassroomMembers, API_URL, fetchMaterials, prepareMaterial, retryMaterial, PreparedMaterial } from "@/lib/api";
 import { formatManilaDateTime } from "@/lib/dateUtils";
 import { validateQuestionTimeLimitSeconds } from "@/lib/quizValidation";
 import {
@@ -25,7 +25,20 @@ import {
 } from "@/components/icons";
 import TeacherQuizPreview from "@/features/assessment-engine/components/TeacherQuizPreview";
 import AssessmentEditorModal from "@/features/assessment-engine/components/AssessmentEditorModal";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { clearDraft, readDraft, writeDraft } from "@/lib/draftRecovery";
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
+
+function resolveFileMimeType(file: File): string {
+  if (file.type) return file.type;
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[extension] ?? "";
+}
 
 interface QuizAttemptAnswer {
   question: string;
@@ -163,6 +176,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
   // Prepared materials (hidden pre-load drawer + silent auto-matching)
   const [selectedMaterialId, setSelectedMaterialId] = useState<number | null>(null);
   const [showPreloadDrawer, setShowPreloadDrawer] = useState(false);
+  const [showComplexMode, setShowComplexMode] = useState(false);
   const [preloadQueue, setPreloadQueue] = useState<PreloadQueueItem[]>([]);
   const materialInputRef = useRef<HTMLInputElement>(null);
   const preloadChainRef = useRef<Promise<void>>(Promise.resolve());
@@ -185,6 +199,10 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
       streamAbortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!showComplexMode) setGenerationMode("fast");
+  }, [showComplexMode]);
 
   useEffect(() => {
     if (!isLoading) return;
@@ -224,6 +242,13 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
   });
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState("");
+  const [pendingMove, setPendingMove] = useState<{
+    quiz: PublishedQuiz;
+    targetClassroomId: string;
+    memberCount: number;
+  } | null>(null);
   const [editingQuiz, setEditingQuiz] = useState<{ id: string; topic: string } | null>(null);
   const [assigningQuiz, setAssigningQuiz] = useState<PublishedQuiz | null>(null);
   const [studentEmail, setStudentEmail] = useState("");
@@ -295,6 +320,26 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
       if (openTimer !== undefined) window.clearTimeout(openTimer);
     };
   }, [view]);
+
+  // Hidden Complex Mode toggle: opens only via Ctrl+Shift+C or ?complex=1 query.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("complex") === "1") {
+      setShowComplexMode(true);
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && (event.key === "C" || event.key === "c")) {
+        const target = event.target as HTMLElement | null;
+        const tagName = target?.tagName?.toLowerCase();
+        if (tagName === "input" || tagName === "textarea" || target?.isContentEditable) return;
+        event.preventDefault();
+        setShowComplexMode((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Keep the prepared-materials list fresh while any material is still processing.
   useEffect(() => {
@@ -373,7 +418,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
       const prepared = await prepareMaterial({
         filename: file.name,
         file_base64: base64,
-        file_mime_type: file.type,
+        file_mime_type: resolveFileMimeType(file),
       });
       void loadMaterials();
       const ready = prepared.status === "ready" || (await awaitMaterialReady(prepared.id));
@@ -390,7 +435,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
     if (!file) return;
 
     if (file.size > 15 * 1024 * 1024) {
-      setError("File size exceeds 15MB limit. Please upload a smaller PDF or image.");
+      setError("File size exceeds 15MB limit. Please upload a smaller PDF, DOCX, PPTX, or image.");
       return;
     }
 
@@ -412,8 +457,8 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
     };
     reader.readAsDataURL(file);
 
-    // Silent cache auto-match / background warm-up for PDF & DOCX sources.
-    const isPreparable = /\.(pdf|docx)$/i.test(file.name) || file.type === "application/pdf";
+    // Silent cache auto-match / background warm-up for PDF, DOCX & PPTX sources.
+    const isPreparable = /\.(pdf|docx|pptx)$/i.test(file.name) || file.type === "application/pdf";
     if (!isPreparable) return;
     void (async () => {
       const fingerprint = await computeFileFingerprint(file);
@@ -431,7 +476,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
   const handleBatchPreload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []).filter((file) =>
-      /\.(pdf|docx)$/i.test(file.name)
+      /\.(pdf|docx|pptx)$/i.test(file.name)
     );
     event.target.value = "";
     if (files.length === 0) return;
@@ -462,7 +507,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
           let material = await prepareMaterial({
             filename: file.name,
             file_base64: base64,
-            file_mime_type: file.type,
+            file_mime_type: resolveFileMimeType(file),
           });
           if (material.status === "failed") {
             material = await retryMaterial(material.id);
@@ -587,7 +632,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
         source_type: (sourceType === "image" || sourceType === "pdf" ? "file" : sourceType === "text" ? "text" : "topic") as "file" | "text" | "topic",
         content_text: sourceType === "text" ? notesText.trim() : undefined,
         file_base64: (sourceType === "image" || sourceType === "pdf") ? (fileBase64 || undefined) : undefined,
-        file_mime_type: selectedFile?.type,
+        file_mime_type: selectedFile ? resolveFileMimeType(selectedFile) : undefined,
         file_name: selectedFile?.name,
         material_id: selectedMaterialId ?? undefined,
         generation_mode: generationMode,
@@ -686,6 +731,50 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
     } finally {
       setDeletingId(null);
     }
+  };
+
+  const performMoveQuiz = async (quizId: string, classroomId: string | null) => {
+    setMovingId(quizId);
+    setMoveError("");
+    try {
+      await moveQuizToClassroom(quizId, classroomId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["quizzes", "teacher"] }),
+        queryClient.invalidateQueries({ queryKey: ["classrooms", "teacher"] }),
+      ]);
+    } catch (err) {
+      setMoveError(err instanceof Error ? err.message : "Failed to move assessment.");
+    } finally {
+      setMovingId(null);
+      setPendingMove(null);
+    }
+  };
+
+  const handleMoveQuiz = async (quiz: PublishedQuiz, nextClassroomId: string) => {
+    const currentClassroomId = quiz.classroom_id ?? "";
+    if (nextClassroomId === currentClassroomId) return;
+    if (movingId) return;
+
+    // Published quizzes become immediately visible to an active class, so warn
+    // when that class already has enrolled students.
+    if (nextClassroomId && quiz.review_status === "published") {
+      try {
+        const { members } = await fetchClassroomMembers(nextClassroomId);
+        if (members.length > 0) {
+          setPendingMove({
+            quiz,
+            targetClassroomId: nextClassroomId,
+            memberCount: members.length,
+          });
+          return;
+        }
+      } catch (err) {
+        setMoveError(err instanceof Error ? err.message : "Failed to check class enrollment.");
+        return;
+      }
+    }
+
+    await performMoveQuiz(quiz.id, nextClassroomId || null);
   };
 
   const toggleQuizRetakes = async (quizId: string, currentAllowRetakes: boolean = false) => {
@@ -841,6 +930,11 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             {assignmentMessage}
           </div>
         )}
+        {moveError && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700" role="alert">
+            {moveError}
+          </div>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="font-syne text-sm uppercase tracking-wider text-[#1C1C1C]">
             Class Assessments ({filteredQuizzes.length}{assessmentSearch.trim() ? ` of ${quizzes.length}` : ""})
@@ -903,6 +997,26 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                     </span>
                     <span className="font-mono text-xs text-stone-500">
                       {quiz.assigned_count ?? quiz.assigned_student_emails?.length ?? 0} assigned
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <label htmlFor={`quiz-class-${quiz.id}`} className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                        Class
+                      </label>
+                      <select
+                        id={`quiz-class-${quiz.id}`}
+                        value={quiz.classroom_id ?? ""}
+                        onChange={(event) => handleMoveQuiz(quiz, event.target.value)}
+                        disabled={movingId === quiz.id}
+                        className="max-w-[14rem] rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-[11px] font-bold text-stone-700 outline-none transition focus:border-cvsu-green focus:ring-2 focus:ring-cvsu-green/10 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <option value="">Unassigned</option>
+                        {classrooms.map((c) => (
+                          <option key={c.id} value={c.id}>{`${c.name} (${c.invite_code})`}</option>
+                        ))}
+                      </select>
+                      {movingId === quiz.id && (
+                        <span className="text-[11px] font-semibold text-stone-400">Moving...</span>
+                      )}
                     </span>
                     {quiz.due_at && (
                       <span className="font-mono text-xs font-semibold text-amber-700">
@@ -982,6 +1096,25 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               </div>
             </div>
           </div>
+        )}
+        {pendingMove && (
+          <ConfirmDialog
+            title="Move published assessment?"
+            message={
+              <>
+                “{pendingMove.quiz.topic}” will become visible to{" "}
+                <strong>{pendingMove.memberCount}</strong>{" "}
+                enrolled student{pendingMove.memberCount === 1 ? "" : "s"} in this class
+                immediately.
+              </>
+            }
+            confirmLabel="Move assessment"
+            isProcessing={movingId === pendingMove.quiz.id}
+            onConfirm={() =>
+              performMoveQuiz(pendingMove.quiz.id, pendingMove.targetClassroomId)
+            }
+            onCancel={() => setPendingMove(null)}
+          />
         )}
       </div>
     );
@@ -1490,7 +1623,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 Upload {sourceType === "pdf" ? "Course PDF Document" : "Lecture Photo / Textbook Diagram"}
               </label>
               <span className="text-[11px] text-stone-400 font-mono">
-                {sourceType === "pdf" ? "PDF, DOCX (Max 15MB)" : "JPG, PNG, WEBP (Max 15MB)"}
+                {sourceType === "pdf" ? "PDF, DOCX, PPTX (Max 15MB)" : "JPG, PNG, WEBP (Max 15MB)"}
               </span>
             </div>
 
@@ -1499,7 +1632,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               ref={fileInputRef}
               accept={
                 sourceType === "pdf"
-                  ? "application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  ? ".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                   : "image/png,image/jpeg,image/jpg,image/webp"
               }
               onChange={handleFileChange}
@@ -1520,7 +1653,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                     Click to browse or drag & drop {sourceType === "pdf" ? "lecture PDF" : "image photo"}
                   </p>
                   <p className="text-xs text-stone-500 mt-1">
-                    Groq will extract concepts and synthesize balanced questions strictly from this source.
+                    Groq will extract concepts and generate balanced questions strictly from this source.
                   </p>
                 </div>
               </label>
@@ -1882,7 +2015,8 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
           )}
         </div>
 
-        {/* Generation Mode Selector */}
+        {/* Generation Mode Selector (hidden unless Complex Mode is enabled) */}
+        {showComplexMode && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
           <p className="text-[11px] font-bold text-amber-950 uppercase tracking-wider">Generation Mode</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1904,6 +2038,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             </button>
           </div>
         </div>
+        )}
 
         {fallbackNotice && (
           <p className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
@@ -1931,12 +2066,12 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               <IconSparkles size={18} className="text-cvsu-vibrant group-hover:rotate-12 transition-transform duration-200" />
               <span>
                 {sourceType === "image"
-                  ? "Analyze Diagram & Synthesize Assessment"
+                  ? "Generate"
                   : sourceType === "pdf"
                   ? "Ingest Slides & Generate Assessment"
                   : sourceType === "text"
                   ? "Transform Notes into Assessment"
-                  : "Synthesize Interactive Assessment"}
+                  : "Generate"}
               </span>
               <IconArrowRight size={16} className="text-cvsu-vibrant group-hover:translate-x-1 transition-transform duration-200" />
             </>
@@ -2117,7 +2252,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                   Material Pre-Load Manager
                 </h3>
                 <p className="mt-1 text-xs text-stone-500">
-                  Cache course PDFs/DOCX files so generation reuses them instantly. Press{" "}
+                  Cache course PDFs/DOCX/PPTX files so generation reuses them instantly. Press{" "}
                   <kbd className="rounded border border-stone-300 bg-[#F7F7F2] px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-700">
                     Ctrl + Shift + M
                   </kbd>{" "}
@@ -2136,12 +2271,12 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
             <label className="mt-5 flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-stone-300 bg-[#F7F7F2]/60 px-4 py-5 text-xs font-bold text-stone-600 hover:border-cvsu-green hover:text-cvsu-green transition-colors">
               <IconUpload size={16} />
-              Select one or more PDF / DOCX files to pre-load
+              Select one or more PDF / DOCX / PPTX files to pre-load
               <input
                 ref={materialInputRef}
                 type="file"
                 multiple
-                accept=".pdf,.docx"
+                accept=".pdf,.docx,.pptx"
                 onChange={handleBatchPreload}
                 className="hidden"
               />

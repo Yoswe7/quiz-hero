@@ -1,7 +1,8 @@
 import logging
-import traceback
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+
+from app.core.config import settings
 
 logger = logging.getLogger("quiz_hero")
 
@@ -16,7 +17,7 @@ class AuthenticationError(Exception):
 
 def _cors_headers(request: Request) -> dict[str, str]:
     origin = request.headers.get("origin")
-    if origin:
+    if origin and origin in settings.CORS_ORIGINS:
         return {
             "Access-Control-Allow-Origin": origin,
             "Access-Control-Allow-Credentials": "true",
@@ -54,9 +55,9 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.error(f"Unhandled Exception: {exc}\n{traceback.format_exc()}")
+        logger.exception("Unhandled Exception: %s", exc)
         return JSONResponse(
             status_code=500,
-            content={"message": "Internal server error", "detail": str(exc)},
+            content={"message": "Internal server error", "detail": "Internal server error"},
             headers=_cors_headers(request),
         )

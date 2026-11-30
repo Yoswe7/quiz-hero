@@ -3,13 +3,18 @@ from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import select, update
 
 from app.schemas.quiz import QuizSubmissionRequest
-from app.models import ReviewItem, Submission, User
+from app.models import QuizAttempt, ReviewItem, Submission, User
 from app.api.dependencies import get_db_session, get_current_user, require_teacher
 from app.crud.crud_submission import create_submission, get_submissions_by_role, delete_submission, get_submission_by_id
-from app.crud.crud_quiz import get_quiz_by_id, quiz_is_visible_to_student, get_student_class_ids
+from app.crud.crud_quiz import (
+    get_quiz_by_id,
+    quiz_is_visible_to_student,
+    get_student_class_ids,
+    get_in_progress_attempt,
+)
 from app.services.ai_grader import grade_open_answer
 from app.services.srs_services import create_or_get_item
 from app.core.rate_limit import ai_concurrency_limit, rate_limit
@@ -46,33 +51,54 @@ async def submit_quiz(
     official_quiz = await get_quiz_by_id(db, submission_req.quiz_id)
     if not official_quiz:
         raise HTTPException(status_code=404, detail="Assessment not found.")
-    if current_user.role.upper() == "STUDENT":
+
+    # A valid in-progress attempt lets a student finish even if the quiz was
+    # detached from its class or its class was deleted mid-attempt.
+    attempt = None
+    if submission_req.attempt_id is not None:
+        if current_user.id is None:
+            raise HTTPException(status_code=401, detail="Invalid user account.")
+        attempt = await get_in_progress_attempt(
+            db,
+            submission_req.attempt_id,
+            official_quiz.id,
+            current_user.id,
+        )
+        if attempt is None:
+            raise HTTPException(
+                status_code=403,
+                detail="This attempt is no longer valid. Start the assessment again.",
+            )
+
+    if current_user.role.upper() == "STUDENT" and attempt is None:
         if official_quiz.review_status != "published":
             raise HTTPException(status_code=403, detail="This assessment is still under faculty review.")
         class_ids = await get_student_class_ids(db, current_user.email)
         if not quiz_is_visible_to_student(official_quiz, current_user.email, class_ids):
             raise HTTPException(status_code=403, detail="This assessment is not currently available to your account.")
 
-    # Retake / attempt-limit enforcement
-    existing_submissions = (
-        await db.execute(
-            select(Submission).where(Submission.quiz_id == official_quiz.id)
-        )
-    ).scalars().all()
-    student_submissions = [
-        s for s in existing_submissions
-        if (s.student_email or "").strip().lower() == current_user.email.strip().lower()
-    ]
-    if student_submissions:
-        if not official_quiz.allow_retakes:
-            raise HTTPException(status_code=403, detail="Retakes are not allowed for this assessment.")
-        if (
-            official_quiz.allow_retakes
-            and official_quiz.max_attempts is not None
-            and official_quiz.max_attempts > 0
-            and len(student_submissions) >= official_quiz.max_attempts
-        ):
-            raise HTTPException(status_code=403, detail="Maximum number of attempts reached for this assessment.")
+    # Retake / attempt-limit enforcement. A pre-existing in-progress attempt
+    # has already been validated and is allowed to complete.
+    if attempt is None:
+        existing_submissions = (
+            await db.execute(
+                select(Submission).where(Submission.quiz_id == official_quiz.id)
+            )
+        ).scalars().all()
+        student_submissions = [
+            s for s in existing_submissions
+            if (s.student_email or "").strip().lower() == current_user.email.strip().lower()
+        ]
+        if student_submissions:
+            if not official_quiz.allow_retakes:
+                raise HTTPException(status_code=403, detail="Retakes are not allowed for this assessment.")
+            if (
+                official_quiz.allow_retakes
+                and official_quiz.max_attempts is not None
+                and official_quiz.max_attempts > 0
+                and len(student_submissions) >= official_quiz.max_attempts
+            ):
+                raise HTTPException(status_code=403, detail="Maximum number of attempts reached for this assessment.")
 
     official_questions = official_quiz.questions or []
     total_q = len(official_questions)
@@ -148,13 +174,67 @@ async def submit_quiz(
         answers=verified_answers
     )
     
-    new_sub = await create_submission(db, new_sub)
-    for question in official_questions:
-        await create_or_get_item(
-            db,
-            current_user.email,
-            f"quiz:{official_quiz.id}:question:{question.id}",
-        )
+    try:
+        db.add(new_sub)
+        await db.flush()
+
+        now_utc = datetime.now(timezone.utc)
+        if submission_req.attempt_id is not None:
+            claim_result = await db.execute(
+                update(QuizAttempt)
+                .where(
+                    QuizAttempt.id == submission_req.attempt_id,
+                    QuizAttempt.student_id == current_user.id,
+                    QuizAttempt.quiz_id == official_quiz.id,
+                    QuizAttempt.status == "in_progress",
+                )
+                .values(
+                    status="completed",
+                    completed_at=now_utc,
+                    submission_id=new_sub.id,
+                )
+            )
+            if claim_result.rowcount != 1:
+                await db.rollback()
+                raise HTTPException(
+                    status_code=403,
+                    detail="This attempt is no longer valid. Start the assessment again.",
+                )
+        elif current_user.role.upper() == "STUDENT" and current_user.id is not None:
+            await db.execute(
+                update(QuizAttempt)
+                .where(
+                    QuizAttempt.quiz_id == official_quiz.id,
+                    QuizAttempt.student_id == current_user.id,
+                    QuizAttempt.status == "in_progress",
+                )
+                .values(
+                    status="completed",
+                    completed_at=now_utc,
+                    submission_id=new_sub.id,
+                )
+            )
+
+        item_keys = [f"quiz:{official_quiz.id}:question:{question.id}" for question in official_questions]
+        if item_keys:
+            existing_keys_result = await db.execute(
+                select(ReviewItem.item_key).where(
+                    ReviewItem.user_email == current_user.email,
+                    ReviewItem.item_key.in_(item_keys),
+                )
+            )
+            existing_keys = set(existing_keys_result.scalars().all())
+            for key in item_keys:
+                if key not in existing_keys:
+                    db.add(ReviewItem(user_email=current_user.email, item_key=key))
+
+        await db.commit()
+        await db.refresh(new_sub)
+    except HTTPException:
+        raise
+    except Exception:
+        await db.rollback()
+        raise
 
     return {
         "message": "Quiz submitted and evaluated successfully.",
@@ -231,12 +311,12 @@ async def get_student_progress(
     topic_progress.sort(key=lambda item: (item["average_percentage"], item["topic"]))
 
     study_dates = {
-        submission.created_at.date()
+        _as_utc(submission.created_at).date()
         for submission in submissions
         if submission.created_at
     }
     streak = 0
-    cursor = date.today()
+    cursor = datetime.now(timezone.utc).date()
     while cursor in study_dates:
         streak += 1
         cursor -= timedelta(days=1)
