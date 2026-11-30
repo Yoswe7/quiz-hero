@@ -72,17 +72,10 @@ export default function Developers() {
     <>
       <header className="fixed inset-x-0 top-0 z-[100] flex h-20 w-full items-center justify-between border-b border-white/10 bg-cvsu-green/25 px-6 shadow-sm backdrop-blur-lg sm:px-8">
         <Link href="/" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-cvsu-vibrant text-cvsu-dark shadow-sm transition-transform duration-200 group-hover:scale-105">
-            <IconCvSU size={22} />
-          </div>
-          <div>
-            <span className="font-syne text-lg tracking-tight text-cvsu-vibrant transition-colors group-hover:text-cvsu-vibrant">
-              Quiz Hero
-            </span>
-            <p className="text-[11px] font-medium text-cvsu-vibrant">
-              Cavite State University – Imus City Campus
-            </p>
-          </div>
+          <IconCvSU size={32} className="shrink-0 object-contain" />
+          <p className="text-[11px] font-medium text-cvsu-vibrant">
+            Cavite State University – Imus City Campus
+          </p>
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-white/75 md:flex lg:gap-8">

@@ -33,14 +33,14 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "CvSU Quiz Hero — Academic Assessment Platform",
   description:
-    "Official Cavite State University interactive assessment platform. Structured quiz generation, AI-assisted evaluation, and institutional gradebook management.",
+    "Interactive assessment platform. Structured quiz generation, AI-assisted evaluation, and institutional gradebook management.",
   applicationName: "Quiz Hero",
   authors: [{ name: "Cavite State University" }],
   keywords: ["CvSU", "Quiz Hero", "Assessment", "Cavite State University", "Education"],
   icons: {
-    icon: "/quiz-hero-logo.png",
-    shortcut: "/quiz-hero-logo.png",
-    apple: "/quiz-hero-logo.png",
+    icon: "/QuizHero.ico",
+    shortcut: "/QuizHero.ico",
+    apple: "/QuizHero.ico",
   },
 };
 

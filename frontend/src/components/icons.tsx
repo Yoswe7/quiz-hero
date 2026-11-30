@@ -6,16 +6,24 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
   weight?: "regular" | "bold" | "fill";
 }
 
-export function IconCvSU({ className = "", size = 20, ...props }: IconProps) {
+type CvSUIconProps = Omit<
+  React.ImgHTMLAttributes<HTMLImageElement>,
+  "alt" | "height" | "src" | "width"
+> & {
+  size?: number;
+};
+
+export function IconCvSU({ className = "", size = 48, style, ...props }: CvSUIconProps) {
   return (
     <img
-      src="/quiz-hero-logo.png"
-      width={size}
-      height={size}
-      alt="Quiz Hero logo"
-      className={`object-contain ${className}`}
+      src="/QuizHero.png"
+      width={110}
+      height={36}
+      alt="CvSU Quiz Hero logo"
+      className={`shrink-0 object-contain ${className}`}
+      style={{ height: size, width: "auto", ...style }}
       draggable={false}
-      {...(props as React.ImgHTMLAttributes<HTMLImageElement>)}
+      {...props}
     />
   );
 }

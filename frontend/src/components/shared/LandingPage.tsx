@@ -154,17 +154,10 @@ export default function LandingPage({}: Props) {
           
           {/* Brand Logo & Emblem */}
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => handleRedirect("student")}>
-            <div className="w-10 h-10 rounded-2xl bg-cvsu-vibrant text-cvsu-dark flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform duration-200">
-              <IconCvSU size={22} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-syne text-lg tracking-tight text-cvsu-vibrant group-hover:text-cvsu-vibrant transition-colors">
-                  Quiz Hero
-                </span>
-              </div>
-              <p className="text-[11px] text-cvsu-vibrant font-medium">Cavite State University – Imus City Campus</p>
-            </div>
+            <IconCvSU size={70} className="shrink-0 object-contain" />
+            <p className="text-[11px] text-cvsu-vibrant font-medium">
+              Cavite State University – Imus City Campus
+            </p>
           </div>
 
           {/* Center Navigation Links */}
