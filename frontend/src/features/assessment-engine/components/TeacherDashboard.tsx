@@ -2176,7 +2176,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                           : item.status === "preparing"
                             ? "Preparing..."
                             : item.status === "ready"
-                              ? "Ready ⚡"
+                              ? "Ready"
                               : "Failed"}
                       </span>
                     </li>
@@ -2202,7 +2202,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                           <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Preparing...</span>
                         )}
                         {m.status === "ready" && (
-                          <span className="rounded-full border border-cvsu-green/30 bg-cvsu-light px-2 py-0.5 text-[10px] font-bold text-cvsu-green">Ready ⚡</span>
+                          <span className="rounded-full border border-cvsu-green/30 bg-cvsu-light px-2 py-0.5 text-[10px] font-bold text-cvsu-green">Ready</span>
                         )}
                         {m.status === "failed" && (
                           <>
