@@ -188,8 +188,14 @@ body {
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
   background: transparent;
   cursor: pointer;
+  touch-action: pan-y;
 }
 
 input[type="range"]::-webkit-slider-runnable-track {

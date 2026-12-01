@@ -34,7 +34,7 @@ export default function QuizPage() {
   const { data: quizDetail, isLoading, error } = useQuery({
     queryKey: ["quiz", quizId],
     queryFn: () => fetchQuizDetail(quizId),
-    enabled: !!quizId,
+    enabled: !!quizId && !isTeacherPreview,
     staleTime: 0,
     refetchOnMount: "always",
   });
@@ -55,7 +55,37 @@ export default function QuizPage() {
     refetchOnMount: "always",
   });
 
-  if (isLoading || (isTeacherPreview && isLoadingAnswers)) {
+  if (isTeacherPreview) {
+    if (isLoadingAnswers) {
+      return <div className="p-8 text-center text-cvsu-green animate-pulse font-medium">Loading assessment preview...</div>;
+    }
+    if (answersError || !answerData) {
+      return (
+        <div className="space-y-4 p-8 text-center">
+          <p className="font-medium text-red-500">
+            {answersError instanceof Error ? answersError.message : "Failed to load the assessment preview."}
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/studio/published")}
+            className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:border-cvsu-green hover:text-cvsu-green"
+          >
+            Back to Published Assessments
+          </button>
+        </div>
+      );
+    }
+    return (
+      <TeacherQuizPreview
+        topic={answerData.topic}
+        questions={answerData.questions}
+        quizType={answerData.quiz_type}
+        onBack={() => router.push("/studio/published")}
+      />
+    );
+  }
+
+  if (isLoading) {
     return <div className="p-8 text-center text-cvsu-green animate-pulse font-medium">Loading Assessment...</div>;
   }
   if (error || !quizDetail) return <div className="p-8 text-center text-red-500 font-medium">Failed to load assessment.</div>;
@@ -104,19 +134,6 @@ export default function QuizPage() {
       </div>
     );
   }
-  if (isTeacherPreview) {
-    if (answersError || !answerData) {
-      return <div className="p-8 text-center text-red-500 font-medium">Failed to load the answer key.</div>;
-    }
-    return (
-      <TeacherQuizPreview
-        topic={answerData.topic || quizDetail.topic}
-        questions={answerData.questions}
-        quizType={answerData.quiz_type || quizDetail.quiz_type}
-      />
-    );
-  }
-
   const handleQuizComplete = async (
     rawAnswers: StudentQuizAnswerInput[],
     tabSwitchEvents: string[]

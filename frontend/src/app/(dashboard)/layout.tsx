@@ -5,7 +5,7 @@ import {
   QuizGenerationProvider,
   useQuizGeneration,
 } from "@/lib/quizGeneration/QuizGenerationContext";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { IconCvSU, IconLogOut } from "@/components/icons";
 import AIChatbot from "@/components/shared/AIChatbot";
@@ -97,16 +97,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user, isLoaded, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const isTeacher =
     user?.role?.toUpperCase() === "TEACHER" || user?.role?.toLowerCase() === "teacher";
+  const isTeacherQuizPreview =
+    isTeacher &&
+    pathname.startsWith("/quiz/") &&
+    searchParams.get("preview") === "teacher";
   const isStudentRoute =
     pathname === "/dashboard" ||
     pathname === "/student" ||
     pathname === "/review" ||
-    pathname.startsWith("/quiz") ||
+    (pathname.startsWith("/quiz") && !isTeacherQuizPreview) ||
     pathname.startsWith("/student/");
   const isTeacherRoute =
-    pathname === "/studio" || pathname === "/teacher" || pathname.startsWith("/studio/");
+    pathname === "/studio" ||
+    pathname === "/teacher" ||
+    pathname.startsWith("/studio/") ||
+    isTeacherQuizPreview;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [profileOverride, setProfileOverride] = useState<{
