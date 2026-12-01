@@ -11,7 +11,7 @@ export default function EnrolledStudentsPage() {
   const [selectedClassId, setSelectedClassId] = useState("");
   const { data: classrooms = [] } = useQuery({
     queryKey: ["classrooms", "teacher"],
-    queryFn: fetchClassrooms,
+    queryFn: () => fetchClassrooms(),
     enabled: isLoaded && user?.role?.toUpperCase() === "TEACHER",
   });
   const selectedClass = selectedClassId || classrooms[0]?.id || "";

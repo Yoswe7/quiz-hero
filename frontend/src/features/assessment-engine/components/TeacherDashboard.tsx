@@ -128,12 +128,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
     dueAt?: string;
     assignedStudentEmails?: string;
   } | null>(() => readDraft(draftKey));
+  const initialQuestionCount = Math.min(50, Math.max(1, savedDraft?.questionCount ?? 5));
   const [sourceType, setSourceType] = useState<SourceMaterialType>(savedDraft?.sourceType || "topic");
   const [generationMode, setGenerationMode] = useState<"fast" | "complex">("fast");
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [topic, setTopic] = useState(savedDraft?.topic || "");
   const [notesText, setNotesText] = useState(savedDraft?.notesText || "");
-  const [questionCount, setQuestionCount] = useState(savedDraft?.questionCount || 5);
+  const [questionCount, setQuestionCount] = useState(initialQuestionCount);
+  const [questionCountInput, setQuestionCountInput] = useState(String(initialQuestionCount));
   const [quizType, setQuizType] = useState<QuizType>(savedDraft?.quizType || "Multiple Choice");
   const [courseCode, setCourseCode] = useState(savedDraft?.courseCode || "");
   const [classSection, setClassSection] = useState(savedDraft?.classSection || "");
@@ -215,7 +217,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
   });
   const { data: classrooms = [] } = useQuery({
     queryKey: ["classrooms", "teacher"],
-    queryFn: fetchClassrooms,
+    queryFn: () => fetchClassrooms(),
   });
 
   const { data: preparedMaterials = [], refetch: loadMaterials } = useQuery({
@@ -500,6 +502,22 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
   };
 
   const handlePublish = async () => {
+    let selectedQuestionCount = questionCount;
+    if (quizType !== "Mixed Assessment") {
+      const parsedQuestionCount = Number(questionCountInput);
+      if (
+        !/^\d+$/.test(questionCountInput) ||
+        !Number.isInteger(parsedQuestionCount) ||
+        parsedQuestionCount < 1 ||
+        parsedQuestionCount > 50
+      ) {
+        setError("Enter a whole number of questions between 1 and 50.");
+        return;
+      }
+      selectedQuestionCount = parsedQuestionCount;
+      setQuestionCount(parsedQuestionCount);
+    }
+
     // Validation
     if (sourceType === "topic" && !topic.trim()) {
       setError("Please specify an assessment topic or lesson title.");
@@ -538,7 +556,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
     try {
       let sectionsPayload = undefined;
-      let effectiveCount = questionCount;
+      let effectiveCount = selectedQuestionCount;
 
       if (quizType === "Mixed Assessment") {
         const activeSecs = [];
@@ -1766,7 +1784,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
         ) : (
           <div className="p-5 bg-[#F7F7F2] border border-stone-200 rounded-2xl space-y-3">
             <div className="flex justify-between items-center">
-              <label htmlFor="question-count-slider" className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+              <label htmlFor="question-count-input" className="text-xs font-bold text-stone-700 uppercase tracking-wider">
                 3. Number of Questions
               </label>
               <span className="text-xs font-mono font-bold text-cvsu-green px-3 py-1 bg-white border border-stone-200 rounded-full shadow-xs">
@@ -1774,16 +1792,27 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               </span>
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <input
-                id="question-count-slider"
-                type="range"
+                id="question-count-input"
+                name="question_count"
+                type="number"
                 min={1}
                 max={50}
-                value={questionCount}
-                onChange={(e) => setQuestionCount(Number(e.target.value))}
-                className="flex-1 accent-cvsu-green"
+                step={1}
+                inputMode="numeric"
+                value={questionCountInput}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setQuestionCountInput(value);
+                  const parsedValue = Number(value);
+                  if (value !== "" && Number.isInteger(parsedValue)) {
+                    setQuestionCount(parsedValue);
+                  }
+                }}
+                className="w-28 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-cvsu-dark focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/20"
               />
+              <span className="text-xs text-stone-500">1–50 questions</span>
             </div>
           </div>
         )}

@@ -61,6 +61,8 @@ export interface Question {
   answer: string;
   quiz_type?: QuizType;
   section_name?: string;
+  explanation?: string;
+  grading_rubric?: string | null;
 }
 
 export interface StudentQuestion {
@@ -105,6 +107,7 @@ export interface Classroom {
   class_section?: string;
   invite_code: string;
   created_by_email: string;
+  is_archived: boolean;
 }
 
 export interface ClassroomMember {

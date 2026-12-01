@@ -61,6 +61,9 @@ class ClassroomCreateRequest(BaseModel):
 class JoinClassroomRequest(BaseModel):
     invite_code: str
 
+class ArchiveClassroomRequest(BaseModel):
+    is_archived: bool
+
 class ClassroomResponse(BaseModel):
     id: str
     name: str
@@ -68,6 +71,7 @@ class ClassroomResponse(BaseModel):
     class_section: str | None = None
     invite_code: str
     created_by_email: str
+    is_archived: bool = False
 
 class StudentAnswerSubmission(BaseModel):
     question: str

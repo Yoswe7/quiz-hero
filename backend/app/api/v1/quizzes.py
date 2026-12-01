@@ -17,6 +17,7 @@ from app.schemas.quiz import (
     AssignStudentRequest,
     ClassroomCreateRequest,
     JoinClassroomRequest,
+    ArchiveClassroomRequest,
     ClassroomResponse,
 )
 from app.models import User, Classroom, ClassroomMembership, Quiz, Submission
@@ -333,18 +334,46 @@ async def create_classroom_endpoint(
 async def list_classrooms_endpoint(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    include_archived: bool = False,
 ):
     if current_user.role.upper() == "TEACHER":
-        result = await db.execute(
-            select(Classroom).where(Classroom.created_by_email == current_user.email)
-        )
+        statement = select(Classroom).where(Classroom.created_by_email == current_user.email)
+        if not include_archived:
+            statement = statement.where(Classroom.is_archived.is_(False))
+        result = await db.execute(statement)
         return result.scalars().all()
     result = await db.execute(
         select(Classroom)
         .join(ClassroomMembership, ClassroomMembership.classroom_id == Classroom.id)
-        .where(ClassroomMembership.student_email == current_user.email)
+        .where(
+            ClassroomMembership.student_email == current_user.email,
+            Classroom.is_archived.is_(False),
+        )
     )
     return result.scalars().all()
+
+
+@router.patch("/classrooms/{classroom_id}/archive", response_model=ClassroomResponse)
+async def set_classroom_archived_endpoint(
+    classroom_id: str,
+    request: ArchiveClassroomRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_teacher),
+):
+    result = await db.execute(
+        select(Classroom).where(
+            Classroom.id == classroom_id,
+            Classroom.created_by_email == current_user.email,
+        )
+    )
+    classroom = result.scalar_one_or_none()
+    if not classroom or not classroom.is_active:
+        raise HTTPException(status_code=404, detail="Class not found.")
+
+    classroom.is_archived = request.is_archived
+    await db.commit()
+    await db.refresh(classroom)
+    return classroom
 
 
 @router.get("/classrooms/{classroom_id}/members")
@@ -416,11 +445,12 @@ async def join_classroom_endpoint(
         select(Classroom).where(
             Classroom.invite_code == invite_code,
             Classroom.is_active.is_(True),
+            Classroom.is_archived.is_(False),
         )
     )
     classroom = result.scalar_one_or_none()
     if not classroom:
-        raise HTTPException(status_code=404, detail="Class invite code not found or inactive.")
+        raise HTTPException(status_code=404, detail="Class invite code not found, inactive, or archived.")
     existing = await db.execute(
         select(ClassroomMembership).where(
             ClassroomMembership.classroom_id == classroom.id,
