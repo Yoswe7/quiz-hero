@@ -77,10 +77,12 @@ export default function StudentSettingsPage() {
       setCustomAvatarDataUrl(dataUrl);
       setSelectedPreset("custom");
       setAvatarRemoved(false);
-      setSavedMessage("");
+      setSavedMessage("Photo selected. Save changes to apply it.");
     } catch (error) {
       setSavedMessage(
-        error instanceof Error ? error.message : "Could not process this image."
+        error instanceof Error
+          ? error.message
+          : "This photo could not be processed. Please choose another image."
       );
     } finally {
       setIsProcessingImage(false);

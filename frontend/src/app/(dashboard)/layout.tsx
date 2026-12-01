@@ -208,13 +208,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     (user as { username?: string }).username ||
     user.email?.split("@")[0] ||
     (isTeacher ? "faculty" : "student");
-  const userAvatar =
-    (user as { avatar_url?: string; avatar?: string }).avatar_url ||
-    (user as { avatar_url?: string; avatar?: string }).avatar ||
-    "";
-  const avatarImage = profileOverride?.avatarRemoved
-    ? ""
-    : profileOverride?.customAvatarDataUrl || userAvatar;
+  const userAvatar = user as { avatar_url?: string; avatar?: string };
+  const fallbackAvatar = userAvatar.avatar_url || userAvatar.avatar || "";
+  const avatarImage =
+    profileOverride?.selectedPreset === "custom"
+      ? profileOverride.customAvatarDataUrl || ""
+      : profileOverride?.avatarRemoved
+        ? ""
+        : fallbackAvatar.startsWith("data:image/")
+          ? ""
+          : fallbackAvatar;
   const monogramStyle =
     MONOGRAM_STYLES[profileOverride?.selectedPreset || "sage"] || MONOGRAM_STYLES.sage;
   const initials = getInitials(displayName);
