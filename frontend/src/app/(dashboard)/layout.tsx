@@ -7,8 +7,9 @@ import {
 } from "@/lib/quizGeneration/QuizGenerationContext";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconCvSU, IconLogOut } from "@/components/icons";
+import { IconCvSU, IconLogOut, IconPlus } from "@/components/icons";
 import AIChatbot from "@/components/shared/AIChatbot";
+import JoinClassModal from "@/components/JoinClassModal";
 import Link from "next/link";
 
 const FACULTY_NAV_ITEMS = [
@@ -27,13 +28,6 @@ const STUDENT_NAV_ITEMS = [
   { href: "/grades", icon: "▥", label: "Gradebook" },
   { href: "/student/settings", icon: "⚙", label: "Settings" },
 ] as const;
-
-const MONOGRAM_STYLES: Record<string, string> = {
-  forest: "border-cvsu-dark bg-cvsu-dark text-white",
-  sage: "border-cvsu-dark bg-[#eef5e9] text-cvsu-dark",
-  moss: "border-[#5b7f2c] bg-[#5b7f2c] text-white",
-  cream: "border-[#5b7f2c] bg-[#F7F7F2] text-cvsu-dark",
-};
 
 function getInitials(name: string): string {
   const parts = name
@@ -117,6 +111,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     isTeacherQuizPreview;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isJoinClassOpen, setIsJoinClassOpen] = useState(false);
   const [profileOverride, setProfileOverride] = useState<{
     fullName?: string;
     username?: string;
@@ -215,8 +210,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const avatarImage = profileOverride?.avatarRemoved
     ? ""
     : profileOverride?.customAvatarDataUrl || userAvatar;
-  const monogramStyle =
-    MONOGRAM_STYLES[profileOverride?.selectedPreset || "sage"] || MONOGRAM_STYLES.sage;
   const initials = getInitials(displayName);
   const settingsHref = isTeacher ? "/studio/settings" : "/student/settings";
 
@@ -329,17 +322,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           >
             <div
               ref={drawerSheetRef}
-              className="flex h-full w-[min(20rem,84vw)] flex-col justify-between bg-[#eef5e9] p-4 text-cvsu-dark shadow-2xl border-r border-[#dce8dd]"
+              className="flex h-full w-[min(20rem,84vw)] flex-col justify-between bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] px-3 py-4 text-white shadow-2xl"
             >
               <div>
-                <div className="mb-4 flex items-center justify-between border-b border-[#dce8dd] pb-4">
+                <div className="mb-4 flex items-center justify-between pb-4">
                   <Link
                     href={settingsHref}
                     onClick={closeMobileDrawer}
-                    className="flex items-center gap-3 min-w-0"
+                    className="flex min-w-0 items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm"
                   >
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 font-syne text-xs font-bold ${monogramStyle}`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
                     >
                       {avatarImage ? (
                         <img
@@ -352,8 +345,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-cvsu-dark">{displayName}</p>
-                      <p className="truncate font-mono text-[11px] text-[#5b7f2c]">
+                      <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
+                      <p className="truncate text-xs text-white/80">
                         @{displayUsername}
                       </p>
                     </div>
@@ -363,7 +356,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     onClick={closeMobileDrawer}
                     aria-label="Close navigation menu"
                     autoFocus
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-cvsu-dark hover:bg-white/80 font-bold text-sm cursor-pointer"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#0F3D24] hover:bg-white/10 font-bold text-sm cursor-pointer"
                   >
                     ✕
                   </button>
@@ -378,16 +371,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         href={item.href}
                         aria-current={isActive ? "page" : undefined}
                         onClick={closeMobileDrawer}
-                        className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                        className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
                           isActive
-                            ? "bg-cvsu-green text-white shadow-sm"
-                            : "text-cvsu-dark hover:bg-white/80"
+                            ? "bg-[#77B56E] text-white shadow-xs"
+                            : "text-white/90 hover:bg-white/10 hover:text-white"
                         }`}
                       >
                         <span className="w-6 text-center text-base" aria-hidden="true">
                           {item.icon}
                         </span>
-                        <span className="ml-3">{item.label}</span>
+                        <span>{item.label}</span>
                       </Link>
                     );
                   })}
@@ -401,7 +394,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   logout();
                   router.push("/login");
                 }}
-                className="flex items-center justify-center gap-2 rounded-xl border border-[#dce8dd] bg-white px-4 py-3 text-xs font-bold text-cvsu-dark hover:bg-stone-50 cursor-pointer"
+                className="mt-auto flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-white/90 transition-colors hover:text-white cursor-pointer"
               >
                 <IconLogOut size={16} />
                 <span>Sign Out</span>
@@ -410,18 +403,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </dialog>
 
           <aside
-            className={`fixed bottom-0 left-0 top-[72px] z-30 hidden border-r border-[#dce8dd] bg-[#eef5e9] transition-[width] duration-300 md:block ${
-              isSidebarCollapsed ? "w-[76px]" : "w-60"
+            className={`fixed bottom-0 left-0 top-[72px] z-30 hidden bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] transition-[width] duration-300 md:block ${
+              isSidebarCollapsed ? "w-[76px]" : "w-64"
             }`}
           >
-            <div className="flex h-full flex-col p-3">
+            <div className="flex h-full flex-col px-3 py-4">
               <button
                 type="button"
                 onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
                 aria-label={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
                 aria-expanded={!isSidebarCollapsed}
                 title={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-                className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl text-cvsu-dark transition-colors hover:bg-white/70 cursor-pointer"
+                className="mb-3 flex h-10 w-full items-center justify-end rounded-xl px-2 text-[#0F3D24] transition-colors hover:bg-white/10 cursor-pointer"
               >
                 <span className="flex w-5 flex-col gap-1" aria-hidden="true">
                   <span className="h-0.5 w-full rounded-full bg-current" />
@@ -434,12 +427,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Link
                 href={settingsHref}
                 title="Account & Profile Settings"
-                className={`mb-5 flex items-center gap-3 rounded-2xl border border-[#dce8dd] bg-white/75 p-2.5 transition hover:bg-white ${
-                  isSidebarCollapsed ? "justify-center" : ""
+                className={`mb-5 flex items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm transition hover:bg-[#194d32] ${
+                  isSidebarCollapsed ? "justify-center px-1 py-2" : ""
                 }`}
               >
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 font-syne text-xs font-bold ${monogramStyle}`}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
                 >
                   {avatarImage ? (
                     <img
@@ -453,15 +446,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
                 {!isSidebarCollapsed && (
                   <div className="min-w-0 leading-tight">
-                    <p className="truncate text-sm font-bold text-cvsu-dark">{displayName}</p>
-                    <p className="truncate font-mono text-[10px] text-[#5b7f2c]">
+                    <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
+                    <p className="truncate text-xs text-white/80">
                       @{displayUsername}
                     </p>
                   </div>
                 )}
               </Link>
 
-              <nav className="space-y-2" aria-label="Faculty Studio navigation">
+              <nav className="space-y-1.5" aria-label="Faculty Studio navigation">
                 {FACULTY_NAV_ITEMS.map((item) => {
                   const isActive = pathname === item.href;
                   return (
@@ -469,16 +462,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       key={item.href}
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
-                      className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                      className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
                         isActive
-                          ? "bg-cvsu-green text-white shadow-sm"
-                          : "text-cvsu-dark hover:bg-white/70"
+                          ? "bg-[#77B56E] text-white shadow-xs"
+                          : "text-white/90 hover:bg-white/10 hover:text-white"
                       }`}
                     >
                       <span className="w-6 text-center text-base" aria-hidden="true">
                         {item.icon}
                       </span>
-                      {!isSidebarCollapsed && <span className="ml-3">{item.label}</span>}
+                      {!isSidebarCollapsed && <span>{item.label}</span>}
                     </Link>
                   );
                 })}
@@ -488,7 +481,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           <main
             className={`min-h-screen pt-[72px] transition-[padding] duration-300 ${
-              isSidebarCollapsed ? "md:pl-[76px]" : "md:pl-60"
+              isSidebarCollapsed ? "md:pl-[76px]" : "md:pl-64"
             }`}
           >
             <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-8 sm:pt-10">
@@ -539,6 +532,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             <button
               type="button"
+              onClick={() => setIsJoinClassOpen(true)}
+              aria-label="Join a class"
+              title="Join a class"
+              className="rounded-xl p-2 text-white/80 transition-all hover:scale-105 hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <IconPlus size={18} />
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 logout();
                 router.push("/login");
@@ -551,6 +553,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+
+      <JoinClassModal
+        open={isJoinClassOpen}
+        onClose={() => setIsJoinClassOpen(false)}
+        userName={displayName}
+        userEmail={user.email || ""}
+      />
 
       {/* Mobile Drawer Matching Soft Sage Sidebar */}
       <dialog
@@ -568,17 +577,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <div
           ref={drawerSheetRef}
-          className="flex h-full w-[min(20rem,84vw)] flex-col justify-between bg-[#eef5e9] p-4 text-cvsu-dark shadow-2xl border-r border-[#dce8dd]"
+          className="flex h-full w-[min(20rem,84vw)] flex-col justify-between bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] px-3 py-4 text-white shadow-2xl"
         >
           <div>
-            <div className="mb-4 flex items-center justify-between border-b border-[#dce8dd] pb-4">
+            <div className="mb-4 flex items-center justify-between pb-4">
               <Link
                 href={settingsHref}
                 onClick={closeMobileDrawer}
-                className="flex items-center gap-3 min-w-0"
+                className="flex min-w-0 items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm"
               >
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 font-syne text-xs font-bold ${monogramStyle}`}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
                 >
                   {avatarImage ? (
                     <img
@@ -591,8 +600,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-cvsu-dark">{displayName}</p>
-                  <p className="truncate font-mono text-[11px] text-[#5b7f2c]">
+                  <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
+                  <p className="truncate text-xs text-white/80">
                     @{displayUsername}
                   </p>
                 </div>
@@ -602,7 +611,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onClick={closeMobileDrawer}
                 aria-label="Close navigation menu"
                 autoFocus
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-cvsu-dark hover:bg-white/80 font-bold text-sm cursor-pointer"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#0F3D24] hover:bg-white/10 font-bold text-sm cursor-pointer"
               >
                 ✕
               </button>
@@ -620,16 +629,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     onClick={closeMobileDrawer}
-                    className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                    className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
                       isActive
-                        ? "bg-[#6d8e3e] text-white shadow-sm"
-                        : "text-cvsu-dark hover:bg-white/70"
+                        ? "bg-[#77B56E] text-white shadow-xs"
+                        : "text-white/90 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <span className="w-6 text-center text-base" aria-hidden="true">
                       {item.icon}
                     </span>
-                    <span className="ml-3">{item.label}</span>
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
@@ -643,7 +652,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               logout();
               router.push("/login");
             }}
-            className="flex items-center justify-center gap-2 rounded-xl border border-[#dce8dd] bg-white px-4 py-3 text-xs font-bold text-cvsu-dark hover:bg-stone-50 cursor-pointer"
+            className="mt-auto flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-white/90 transition-colors hover:text-white cursor-pointer"
           >
             <IconLogOut size={16} />
             <span>Sign Out</span>
@@ -653,18 +662,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Left Soft Sage Sidebar Matching Faculty Studio */}
       <aside
-        className={`fixed bottom-0 left-0 top-[72px] z-30 hidden border-r border-[#dce8dd] bg-[#eef5e9] transition-[width] duration-300 md:block ${
-          isSidebarCollapsed ? "w-[76px]" : "w-60"
+        className={`fixed bottom-0 left-0 top-[72px] z-30 hidden bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] transition-[width] duration-300 md:block ${
+          isSidebarCollapsed ? "w-[76px]" : "w-64"
         }`}
       >
-        <div className="flex h-full flex-col p-3">
+        <div className="flex h-full flex-col px-3 py-4">
           <button
             type="button"
             onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
             aria-label={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
             aria-expanded={!isSidebarCollapsed}
             title={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-            className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl text-cvsu-dark transition-colors hover:bg-white/70 cursor-pointer"
+            className="mb-3 flex h-10 w-full items-center justify-end rounded-xl px-2 text-[#0F3D24] transition-colors hover:bg-white/10 cursor-pointer"
           >
             <span className="flex w-5 flex-col gap-1" aria-hidden="true">
               <span className="h-0.5 w-full rounded-full bg-current" />
@@ -677,12 +686,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Link
             href={settingsHref}
             title="Account & Profile Settings"
-            className={`mb-5 flex items-center gap-3 rounded-2xl border border-[#dce8dd] bg-white/75 p-2.5 transition hover:bg-white ${
-              isSidebarCollapsed ? "justify-center" : ""
+            className={`mb-5 flex items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm transition hover:bg-[#194d32] ${
+              isSidebarCollapsed ? "justify-center px-1 py-2" : ""
             }`}
           >
             <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 font-syne text-xs font-bold ${monogramStyle}`}
+              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
             >
               {avatarImage ? (
                 <img
@@ -696,15 +705,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             {!isSidebarCollapsed && (
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-sm font-bold text-cvsu-dark">{displayName}</p>
-                <p className="truncate font-mono text-[10px] text-[#5b7f2c]">
+                <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
+                <p className="truncate text-xs text-white/80">
                   @{displayUsername}
                 </p>
               </div>
             )}
           </Link>
 
-          <nav className="space-y-2" aria-label="Student Studio navigation">
+          <nav className="space-y-1.5" aria-label="Student Studio navigation">
             {STUDENT_NAV_ITEMS.map((item) => {
               const isActive =
                 item.href === "/dashboard"
@@ -715,16 +724,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+                  className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
                     isActive
-                      ? "bg-[#6d8e3e] text-white shadow-sm"
-                      : "text-cvsu-dark hover:bg-white/70"
+                      ? "bg-[#77B56E] text-white shadow-xs"
+                      : "text-white/90 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <span className="w-6 text-center text-base" aria-hidden="true">
                     {item.icon}
                   </span>
-                  {!isSidebarCollapsed && <span className="ml-3">{item.label}</span>}
+                  {!isSidebarCollapsed && <span>{item.label}</span>}
                 </Link>
               );
             })}
@@ -735,7 +744,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Main Content Area */}
       <main
         className={`min-h-screen pt-[72px] transition-[padding] duration-300 ${
-          isSidebarCollapsed ? "md:pl-[76px]" : "md:pl-60"
+          isSidebarCollapsed ? "md:pl-[76px]" : "md:pl-64"
         }`}
       >
         <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-8 sm:pt-10">
