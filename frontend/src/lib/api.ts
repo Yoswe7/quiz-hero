@@ -280,8 +280,19 @@ export async function fetchQuizzes(): Promise<PublishedQuiz[]> {
   return data.quizzes;
 }
 
-export async function fetchClassrooms(): Promise<Classroom[]> {
-  return fetchWithAuth(`${API_URL}/classrooms`);
+export async function fetchClassrooms(includeArchived = false): Promise<Classroom[]> {
+  const query = includeArchived ? "?include_archived=true" : "";
+  return fetchWithAuth(`${API_URL}/classrooms${query}`);
+}
+
+export async function archiveClassroom(
+  classroomId: string,
+  isArchived: boolean
+): Promise<Classroom> {
+  return fetchWithAuth(`${API_URL}/classrooms/${classroomId}/archive`, {
+    method: "PATCH",
+    body: JSON.stringify({ is_archived: isArchived }),
+  });
 }
 
 export async function createClassroom(payload: {
@@ -320,7 +331,12 @@ export async function fetchQuizDetail(quizId: string): Promise<QuizDetail> {
 
 export async function fetchQuizAnswers(
   quizId: string
-): Promise<{ quiz_id: string; topic: string; quiz_type: string; questions: Question[] }> {
+): Promise<{
+  quiz_id: string;
+  topic: string;
+  quiz_type: string;
+  questions: Question[];
+}> {
   return fetchWithAuth(`${API_URL}/quizzes/${quizId}/answers`);
 }
 

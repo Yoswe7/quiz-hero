@@ -19,9 +19,6 @@ venv/
 .env.*
 !.env.example
 
-# OCR cache (generated)
-.ocr_cache.json
-
 # UV
 .uv/
 

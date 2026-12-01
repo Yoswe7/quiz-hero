@@ -110,7 +110,7 @@ class ComplexModeTests(unittest.IsolatedAsyncioTestCase):
     def test_route_order_prioritizes_fast_providers_for_large_text_and_pdf_fallback(self):
         self.assertEqual(
             llm_router._route_order(is_large_text=True, is_image=False, is_pdf=False),
-            ["cerebras", "tokenrouter", "openrouter", "groq", "nvidia", "gonkaro"],
+            ["gemini", "openrouter", "groq", "nvidia", "gonkaro"],
         )
         self.assertEqual(
             llm_router._route_order(is_large_text=False, is_image=False, is_pdf=True, has_pdf_text=True),
@@ -167,9 +167,6 @@ class ComplexModeTests(unittest.IsolatedAsyncioTestCase):
             }])
 
         with (
-            patch.object(llm_router.settings, "CEREBRAS_API_KEY", ""),
-            patch.object(llm_router.settings, "TOKENROUTER_API_KEY", ""),
-            patch.object(llm_router.settings, "GROQ_API_KEY", ""),
             patch.object(llm_router.settings, "GEMINI_API_KEY", "fake-gem"),
             patch.object(llm_router.settings, "OPENROUTER_API_KEY", "fake-or"),
             patch.object(llm_router, "_is_cooldown", AsyncMock(return_value=False)),
@@ -275,15 +272,13 @@ class ComplexModeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_overall_deadline_stops_fallback_chain(self):
         attempts: list[str] = []
-        clock_ticks = iter([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 70.0])  # Exceeds 65s budget after first failure
+        clock_ticks = iter([0.0, 0.0, 0.0, 70.0])  # Exceeds 65s budget after first failure
 
         async def fake_call_openai(provider, model, task, **kwargs):
             attempts.append(f"{provider}:{model}")
             raise asyncio.TimeoutError("simulated timeout")
 
         with (
-            patch.object(llm_router.settings, "CEREBRAS_API_KEY", ""),
-            patch.object(llm_router.settings, "TOKENROUTER_API_KEY", ""),
             patch.object(llm_router.settings, "GROQ_API_KEY", "fake-groq"),
             patch.object(llm_router.settings, "OPENROUTER_API_KEY", "fake-or"),
             patch.object(llm_router.settings, "GEMINI_API_KEY", "fake-gem"),
@@ -323,8 +318,6 @@ class ComplexModeTests(unittest.IsolatedAsyncioTestCase):
             }])
 
         with (
-            patch.object(llm_router.settings, "CEREBRAS_API_KEY", ""),
-            patch.object(llm_router.settings, "TOKENROUTER_API_KEY", ""),
             patch.object(llm_router.settings, "GROQ_API_KEY", "bad-groq-key"),
             patch.object(llm_router.settings, "OPENROUTER_API_KEY", "good-or-key"),
             patch.object(llm_router, "_is_cooldown", AsyncMock(return_value=False)),

@@ -845,8 +845,8 @@ export default function LandingPage({}: Props) {
           {/* Col 1: Brand */}
           <div className="col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-cvsu-vibrant text-cvsu-dark flex items-center justify-center">
-                <IconCvSU size={18} />
+              <div className="w-8 h-8 rounded-xl bg-transparent text-cvsu-dark flex items-center justify-center">
+                <IconCvSU size={60} />
               </div>
               <span className="font-syne text-base tracking-tight text-white">Quiz Hero</span>
             </div>

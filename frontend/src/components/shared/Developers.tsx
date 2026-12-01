@@ -72,7 +72,7 @@ export default function Developers() {
     <>
       <header className="fixed inset-x-0 top-0 z-[100] flex h-20 w-full items-center justify-between border-b border-white/10 bg-cvsu-green/25 px-6 shadow-sm backdrop-blur-lg sm:px-8">
         <Link href="/" className="group flex items-center gap-3">
-          <IconCvSU size={32} className="shrink-0 object-contain" />
+          <IconCvSU size={60} className="shrink-0 object-contain" />
           <p className="text-[11px] font-medium text-cvsu-vibrant">
             Cavite State University – Imus City Campus
           </p>

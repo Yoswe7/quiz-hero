@@ -97,7 +97,17 @@ export default function TeacherQuizPreview({ topic, questions, quizType, onBack 
         <ol className="grid gap-3 text-sm sm:grid-cols-2">
           {questions.map((question, index) => (
             <li key={`answer-${question.question}-${index}`} className="break-inside-avoid rounded-lg border border-stone-200 px-3 py-2">
-              <span className="font-semibold">{index + 1}.</span> {question.answer}
+              <span className="font-semibold">{index + 1}. Answer:</span> {question.answer}
+              {question.explanation && (
+                <p className="mt-1 text-stone-600">
+                  <span className="font-semibold">Explanation:</span> {question.explanation}
+                </p>
+              )}
+              {question.grading_rubric && (
+                <p className="mt-1 text-stone-600">
+                  <span className="font-semibold">Grading rubric:</span> {question.grading_rubric}
+                </p>
+              )}
             </li>
           ))}
         </ol>

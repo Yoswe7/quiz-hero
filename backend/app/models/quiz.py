@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, JSON, String, func, text
+from sqlalchemy import Boolean, Column, DateTime, Integer, JSON, func
 
 class Option(SQLModel, table=True):
     __tablename__ = "options"
@@ -71,71 +71,4 @@ class QuizSession(SQLModel, table=True):
     is_completed: bool = Field(
         default=False,
         sa_column=Column(Boolean, nullable=False, server_default=func.false()),
-    )
-
-
-class QuizAttempt(SQLModel, table=True):
-    """Tracks a student's attempt at an assessment."""
-
-    __tablename__ = "quiz_attempts"
-    __table_args__ = (
-        Index(
-            "uq_quiz_attempts_active_student_quiz",
-            "quiz_id",
-            "student_id",
-            unique=True,
-            postgresql_where=text("status = 'in_progress'"),
-            sqlite_where=text("status = 'in_progress'"),
-        ),
-    )
-
-    id: int | None = Field(default=None, primary_key=True)
-    quiz_id: str = Field(
-        sa_column=Column(
-            String,
-            ForeignKey("quizzes.id", ondelete="CASCADE"),
-            nullable=False,
-            index=True,
-        )
-    )
-    student_id: int = Field(
-        sa_column=Column(
-            Integer,
-            ForeignKey("users.id", ondelete="CASCADE"),
-            nullable=False,
-            index=True,
-        )
-    )
-    student_email: str = Field(
-        sa_column=Column(String, nullable=False, index=True)
-    )
-    status: str = Field(
-        default="in_progress",
-        sa_column=Column(
-            String(32),
-            nullable=False,
-            server_default="in_progress",
-            index=True,
-        ),
-    )
-    started_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True),
-            server_default=func.now(),
-            nullable=False,
-        ),
-    )
-    completed_at: datetime | None = Field(
-        default=None,
-        sa_column=Column(DateTime(timezone=True), nullable=True),
-    )
-    submission_id: int | None = Field(
-        default=None,
-        sa_column=Column(
-            Integer,
-            ForeignKey("submissions.id", ondelete="SET NULL"),
-            nullable=True,
-            index=True,
-        ),
     )

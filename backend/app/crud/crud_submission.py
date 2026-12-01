@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select, update
-from app.models import Submission, QuizAttempt
+from sqlmodel import select
+from app.models import Submission
 
 
 async def create_submission(db: AsyncSession, submission: Submission) -> Submission:
@@ -22,11 +22,6 @@ async def delete_submission(db: AsyncSession, submission_id: int) -> bool:
     submission = result.scalar_one_or_none()
     if not submission:
         return False
-    await db.execute(
-        update(QuizAttempt)
-        .where(QuizAttempt.submission_id == submission_id)
-        .values(submission_id=None)
-    )
     await db.delete(submission)
     await db.commit()
     return True

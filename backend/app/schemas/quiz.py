@@ -61,6 +61,9 @@ class ClassroomCreateRequest(BaseModel):
 class JoinClassroomRequest(BaseModel):
     invite_code: str
 
+class ArchiveClassroomRequest(BaseModel):
+    is_archived: bool
+
 class ClassroomResponse(BaseModel):
     id: str
     name: str
@@ -68,6 +71,7 @@ class ClassroomResponse(BaseModel):
     class_section: str | None = None
     invite_code: str
     created_by_email: str
+    is_archived: bool = False
 
 class StudentAnswerSubmission(BaseModel):
     question: str
@@ -94,7 +98,7 @@ class QuizSummaryResponse(BaseModel):
     quiz_type: str
     question_count: int
     created_by_email: str | None = None
-    created_at: datetime
+    created_at: datetime | None
     course_code: str | None = None
     class_section: str | None = None
     due_at: datetime | None = None
@@ -117,7 +121,7 @@ class StudentQuizDetailResponse(BaseModel):
     quiz_type: str
     question_count: int
     created_by_email: str | None = None
-    created_at: datetime
+    created_at: datetime | None
     course_code: str | None = None
     class_section: str | None = None
     available_from: datetime | None = None

@@ -6,7 +6,6 @@ import hashlib
 import io
 import json
 import logging
-from pathlib import Path
 import re
 import time
 from collections import defaultdict
@@ -19,13 +18,7 @@ from google.genai import types
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
-from app.core.config import (
-    CEREBRAS_MODELS,
-    GONKARO_MODELS,
-    NVIDIA_MODELS,
-    TOKENROUTER_MODELS,
-    settings,
-)
+from app.core.config import GONKARO_MODELS, NVIDIA_MODELS, settings
 
 logger = logging.getLogger("quiz_hero.llm")
 logger.setLevel(logging.INFO)
@@ -42,39 +35,6 @@ OVERALL_GENERATION_DEADLINE = 65.0
 GRADE_TIMEOUT = 12.0
 CHAT_TIMEOUT = 10.0
 
-_PLACEHOLDER_KEY_MARKERS = (
-    "your_",
-    "your-",
-    "change_me",
-    "change-me",
-    "changeme",
-    "placeholder",
-    "replace_me",
-    "replace-me",
-    "insert_",
-    "paste_",
-)
-
-
-def has_usable_key(value: Optional[str]) -> bool:
-    """True when a provider key is present and is not an .env placeholder.
-
-    Placeholders (``YOUR_CEREBRAS_API_KEY_HERE``, ``change-me``, ...) must not
-    make the router believe a provider is configured, otherwise startup or the
-    first request pays for a guaranteed auth failure.
-    """
-    if not value:
-        return False
-    key = value.strip()
-    if not key:
-        return False
-    lowered = key.lower()
-    if lowered in {"...", "none", "null", "todo"}:
-        return False
-    if lowered.startswith("your") or lowered.endswith(("_here", "-here")):
-        return False
-    return not any(marker in lowered for marker in _PLACEHOLDER_KEY_MARKERS)
-
 
 def _timeout_for(provider: str, task: str, generation_mode: str = "fast") -> float:
     """Per-provider request deadline. Complex Mode Gemini calls get 35s for deeper
@@ -86,16 +46,13 @@ def _timeout_for(provider: str, task: str, generation_mode: str = "fast") -> flo
         return {"generation": 45.0, "grading": 45.0, "chat": 30.0}.get(task, GEN_TIMEOUT)
     if provider == "gonkaro":
         return {"generation": 65.0, "grading": 45.0, "chat": 30.0}.get(task, GEN_TIMEOUT)
-    if provider == "tokenrouter":
-        return {"generation": 40.0, "grading": 25.0, "chat": 20.0}.get(task, GEN_TIMEOUT)
     return GEN_TIMEOUT if task == "generation" else (GRADE_TIMEOUT if task == "grading" else CHAT_TIMEOUT)
 PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 DOCX_TEXT_MAX_CHARS = 25_000
 IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
 MAX_TEXT_CHARS_ROUTING = 24_000
-PDF_OCR_MIN_CHARS_PER_PAGE = 40
+PDF_FALLBACK_MIN_TEXT_CHARS = 100
 DAILY_COOLDOWN = 60 * 60  # suspected daily (RPD) quota exhaustion
 DEFAULT_COOLDOWN = 15 * 60
 
@@ -303,51 +260,6 @@ def _extract_docx_text(file_bytes: bytes) -> str:
     return text.strip()[:DOCX_TEXT_MAX_CHARS]
 
 
-def _pptx_shape_chunks(shapes) -> list[str]:
-    """Walk a slide's shape tree, including nested group shapes."""
-    chunks: list[str] = []
-    for shape in shapes:
-        try:
-            if getattr(shape, "has_text_frame", False):
-                text = (shape.text_frame.text or "").strip()
-                if text:
-                    chunks.append(text)
-            if getattr(shape, "has_table", False):
-                for row in shape.table.rows:
-                    cells = [cell.text.strip() for cell in row.cells]
-                    line = " | ".join(cell for cell in cells if cell)
-                    if line:
-                        chunks.append(line)
-            nested_shapes = getattr(shape, "shapes", None)
-            if nested_shapes is not None:
-                chunks.extend(_pptx_shape_chunks(nested_shapes))
-        except Exception as exc:  # noqa: BLE001 - skip one bad shape, keep the rest
-            logger.info("pptx shape skipped (%s)", type(exc).__name__)
-    return chunks
-
-
-def _extract_pptx_text(file_bytes: bytes) -> str:
-    """Extract slide/title/table text from a .pptx (python-pptx).
-
-    Output is grouped per slide and capped like PDF/DOCX text so it stays
-    within the same routing and prompt-size limits. Grouped shapes are
-    traversed recursively.
-    """
-    try:
-        from pptx import Presentation
-        presentation = Presentation(io.BytesIO(file_bytes))
-        slides: list[str] = []
-        for index, slide in enumerate(presentation.slides, start=1):
-            chunks = _pptx_shape_chunks(slide.shapes)
-            if chunks:
-                slides.append(f"--- Slide {index} ---\n" + "\n".join(chunks))
-        text = "\n\n".join(slides)
-    except Exception as exc:
-        logger.warning("pptx extraction failed (%s)", type(exc).__name__)
-        return ""
-    return text.strip()[:DOCX_TEXT_MAX_CHARS]
-
-
 def _extract_pdf_text(file_bytes: bytes) -> str:
     try:
         reader = pypdf.PdfReader(io.BytesIO(file_bytes))
@@ -444,10 +356,8 @@ def _gemini_config(
     model_name: Optional[str] = None,
     generation_mode: str = "fast",
     batch_size: Optional[int] = None,
-    temperature: Optional[float] = None,
 ) -> types.GenerateContentConfig:
-    effective_temp = (0.7 if task == "chat" else 0.0) if temperature is None else temperature
-    kwargs: dict = dict(temperature=effective_temp)
+    kwargs: dict = dict(temperature=0 if task != "chat" else 0.7)
     if system_prompt is not None:
         kwargs["system_instruction"] = system_prompt
     if max_output_tokens is not None:
@@ -486,7 +396,6 @@ async def _call_gemini(
     timeout: float,
     generation_mode: str = "fast",
     batch_size: Optional[int] = None,
-    temperature: Optional[float] = None,
 ):
     client = genai.Client(api_key=settings.GEMINI_API_KEY)
     config = _gemini_config(
@@ -497,7 +406,6 @@ async def _call_gemini(
         model_name=provider_model,
         generation_mode=generation_mode,
         batch_size=batch_size,
-        temperature=temperature,
     )
 
     if messages is not None:
@@ -538,12 +446,6 @@ def _openai_client(provider: str, timeout: float) -> AsyncOpenAI:
         base_url, api_key = "https://integrate.api.nvidia.com/v1", settings.NVIDIA_API_KEY
     elif provider == "gonkaro":
         base_url, api_key = "https://api.gonkarouter.io/v1", settings.GONKARO_API_KEY
-    elif provider == "cerebras":
-        base_url = settings.CEREBRAS_BASE_URL or "https://api.cerebras.ai/v1"
-        api_key = settings.CEREBRAS_API_KEY
-    elif provider == "tokenrouter":
-        base_url = settings.TOKENROUTER_BASE_URL or "https://api.tokenrouter.com/v1"
-        api_key = settings.TOKENROUTER_API_KEY
     else:
         base_url, api_key = "https://openrouter.ai/api/v1", settings.OPENROUTER_API_KEY
     return AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=timeout, max_retries=0)
@@ -559,68 +461,7 @@ def _is_strict_model(provider: str, model: str, task: str = "generation") -> boo
         if task == "generation":
             return False
         return model.startswith(("openai/gpt-oss-120b", "openai/gpt-oss-20b"))
-    if provider == "cerebras":
-        # Same trade-off as Groq: Cerebras' strict grammar slows and inflates
-        # generation, but grading output is tiny and benefits from strictness.
-        if task == "generation":
-            return False
-        return model.startswith("gpt-oss")
     return provider == "openrouter"
-
-
-def _cerebras_reasoning_effort(
-    task: str,
-    model: str,
-    generation_mode: str = "fast",
-    batch_size: Optional[int] = None,
-) -> str:
-    """Mirror _gemini_config's thinking levels via OpenAI's reasoning_effort.
-
-    Only qwen-3.8-27b gets medium thinking for small Complex Mode batches;
-    gpt-oss-120b stays low so the fast path is not taxed by extra reasoning.
-    """
-    if task == "chat":
-        return "low"
-    if task == "grading":
-        return "low"
-    if (
-        "qwen" in (model or "").lower()
-        and generation_mode == "complex"
-        and batch_size is not None
-        and batch_size <= 10
-    ):
-        return "medium"
-    return "low"
-
-
-def _openai_reasoning_kwargs(
-    provider: str,
-    model: str,
-    task: str,
-    generation_mode: str = "fast",
-    batch_size: Optional[int] = None,
-) -> dict:
-    if provider == "groq" and model.startswith("openai/gpt-oss"):
-        return {"reasoning_effort": "low"}
-    if provider == "cerebras":
-        return {
-            "reasoning_effort": _cerebras_reasoning_effort(
-                task, model, generation_mode, batch_size
-            )
-        }
-    return {}
-
-
-def _extra_body(provider: str, model: str = "") -> Optional[dict]:
-    if provider == "cerebras":
-        # gpt-oss supports hiding reasoning traces; qwen-3.8-27b rejects the
-        # "hidden" format with HTTP 400, so only send it for gpt-oss models.
-        if model.startswith("gpt-oss"):
-            return {"reasoning_format": "hidden"}
-        return None
-    if provider == "openrouter":
-        return {"provider": {"require_parameters": True}}
-    return None
 
 
 def _chat_messages(
@@ -661,20 +502,17 @@ async def _call_openai_compatible(
     messages: Optional[list[dict]] = None,
     max_output_tokens: Optional[int] = None,
     timeout: float,
-    temperature: Optional[float] = None,
-    generation_mode: str = "fast",
-    batch_size: Optional[int] = None,
 ):
     client = _openai_client(provider, timeout)
-    effective_temp = (0.7 if task == "chat" else 0.0) if temperature is None else temperature
     is_vision = bool(file_bytes) and mime_type in IMAGE_MIMES
-    # gpt-oss defaults to a "medium" reasoning budget on some hosts. For
-    # schema-constrained tasks that reasoning is wasted: measured on a
-    # 15-question generation it added ~850 output tokens and doubled latency.
-    reasoning_kwargs = _openai_reasoning_kwargs(
-        provider, model, task, generation_mode, batch_size
+    # gpt-oss on Groq defaults to a "medium" reasoning budget. For schema-
+    # constrained tasks that reasoning is wasted: measured on a 15-question
+    # generation it added ~850 output tokens and doubled latency (4.2s -> 2.2s).
+    reasoning_kwargs = (
+        {"reasoning_effort": "low"}
+        if provider == "groq" and model.startswith("openai/gpt-oss")
+        else {}
     )
-    extra_body = _extra_body(provider, model)
 
     if schema is not None:
         max_output_tokens = max_output_tokens if max_output_tokens is not None else (
@@ -686,11 +524,14 @@ async def _call_openai_compatible(
             request_messages = _chat_messages(
                 prompt, system_prompt, messages, file_bytes, mime_type, False, instruction
             )
+            extra_body = (
+                {"provider": {"require_parameters": True}} if provider == "openrouter" else None
+            )
             response = await client.chat.completions.create(
                 model=model,
                 messages=request_messages,
                 response_format=response_format,
-                temperature=effective_temp,
+                temperature=0,
                 max_tokens=max_output_tokens,
                 extra_body=extra_body,
                 **reasoning_kwargs,
@@ -708,6 +549,9 @@ async def _call_openai_compatible(
                     "schema": strict_schema,
                 },
             }
+            extra_body = (
+                {"provider": {"require_parameters": True}} if provider == "openrouter" else None
+            )
             request_messages = _chat_messages(
                 prompt, system_prompt, messages, None, None
             )
@@ -716,7 +560,7 @@ async def _call_openai_compatible(
                     model=model,
                     messages=request_messages,
                     response_format=response_format,
-                    temperature=effective_temp,
+                    temperature=0,
                     max_tokens=max_output_tokens,
                     extra_body=extra_body,
                     **reasoning_kwargs,
@@ -736,11 +580,14 @@ async def _call_openai_compatible(
         request_messages = _chat_messages(
             prompt, system_prompt, messages, None, None, True, instruction
         )
+        extra_body = (
+            {"provider": {"require_parameters": True}} if provider == "openrouter" else None
+        )
         request_kwargs = dict(
             model=model,
             messages=request_messages,
             response_format=response_format,
-            temperature=effective_temp,
+            temperature=0,
             max_tokens=max_output_tokens,
             extra_body=extra_body,
             **reasoning_kwargs,
@@ -768,127 +615,11 @@ async def _call_openai_compatible(
     response = await client.chat.completions.create(
         model=model,
         messages=request_messages,
-        temperature=effective_temp,
+        temperature=0.7,
         max_tokens=max_output_tokens if max_output_tokens is not None else 1024,
         **reasoning_kwargs,
     )
     return (response.choices[0].message.content or "").strip()
-
-
-# --------------------------------------------------------- scanned PDF OCR
-async def _ocr_image_text(image_bytes: bytes) -> str:
-    """Extract text from a single image using a vision-capable provider."""
-    # Cerebras qwen-3.8-27b is the preferred OCR provider (verified for vision).
-    try:
-        result = await _call_openai_compatible(
-            "cerebras",
-            "qwen-3.8-27b",
-            "chat",
-            prompt=(
-                "Extract all readable text from this image. "
-                "Return only the extracted text, with no commentary."
-            ),
-            file_bytes=image_bytes,
-            mime_type="image/png",
-            timeout=45.0,
-            temperature=0.0,
-            generation_mode="fast",
-        )
-        if isinstance(result, str) and result.strip():
-            return result.strip()
-    except Exception as exc:  # noqa: BLE001 - try next provider
-        logger.info("cerebras OCR failed: %s", type(exc).__name__)
-    # TokenRouter is listed as an OCR fallback; its configured model may not
-    # support vision, so failures here are expected and non-fatal.
-    try:
-        result = await _call_openai_compatible(
-            "tokenrouter",
-            "deepseek/deepseek-v4.1-flash-1017-free",
-            "chat",
-            prompt=(
-                "Extract all readable text from this image. "
-                "Return only the extracted text, with no commentary."
-            ),
-            file_bytes=image_bytes,
-            mime_type="image/png",
-            timeout=45.0,
-            temperature=0.0,
-            generation_mode="fast",
-        )
-        if isinstance(result, str) and result.strip():
-            return result.strip()
-    except Exception as exc:  # noqa: BLE001 - OCR fallback exhausted
-        logger.info("tokenrouter OCR failed: %s", type(exc).__name__)
-    return ""
-
-
-_OCR_CACHE_PATH = Path(__file__).resolve().parents[1] / ".ocr_cache.json"
-
-
-def _ocr_cache_load() -> dict:
-    try:
-        return json.loads(_OCR_CACHE_PATH.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001 - cache is optional
-        return {}
-
-
-def _ocr_cache_save(cache: dict) -> None:
-    try:
-        _OCR_CACHE_PATH.write_text(
-            json.dumps(cache, ensure_ascii=False), encoding="utf-8"
-        )
-    except Exception:  # noqa: BLE001 - cache write is best-effort
-        pass
-
-
-async def _ocr_scanned_pdf(file_bytes: bytes, max_pages: int = 5) -> str:
-    """Render scanned PDF pages to images and OCR them.
-
-    Results are cached by SHA-256 of the file bytes so retries/re-uploads do
-    not call the OCR provider again.
-    """
-    file_hash = hashlib.sha256(file_bytes).hexdigest()
-    cache = _ocr_cache_load()
-    cached = cache.get(file_hash)
-    if isinstance(cached, str) and cached.strip():
-        logger.info("OCR cache hit for scanned PDF (%s...)", file_hash[:12])
-        return cached
-
-    try:
-        import pypdfium2 as pdfium
-    except Exception as exc:  # noqa: BLE001 - optional dependency
-        logger.warning("pypdfium2 unavailable for scanned-PDF OCR: %s", type(exc).__name__)
-        return ""
-
-    try:
-        document = pdfium.PdfDocument(file_bytes)
-    except Exception as exc:  # noqa: BLE001 - corrupt/unreadable PDF
-        logger.warning("could not open scanned PDF for OCR: %s", type(exc).__name__)
-        return ""
-
-    pages: list[str] = []
-    try:
-        page_count = min(len(document), max_pages)
-        for index in range(page_count):
-            try:
-                page = document[index]
-                bitmap = page.render(scale=2.0)
-                image = bitmap.to_pil()
-                buffer = io.BytesIO()
-                image.save(buffer, format="PNG")
-                text = await _ocr_image_text(buffer.getvalue())
-                if text:
-                    pages.append(f"--- Page {index + 1} ---\n{text}")
-            except Exception as exc:  # noqa: BLE001 - continue with next page
-                logger.info("OCR failed on page %d: %s", index + 1, type(exc).__name__)
-    finally:
-        document.close()
-
-    result = "\n\n".join(pages)
-    if result.strip():
-        cache[file_hash] = result
-        _ocr_cache_save(cache)
-    return result
 
 
 # --------------------------------------------------------- routing
@@ -901,18 +632,15 @@ def _route_order(
     # gonkaro is always last: its GLM model works but is much slower than the
     # other providers, so it is a genuine fallback rather than a peer.
     if is_pdf:
-        # Raw/visual PDFs only. Text-based PDFs are extracted to plain text
-        # before routing and start at Cerebras, not Gemini.
-        if not has_pdf_text:
-            return ["gemini"]
-        return ["gemini", "openrouter", "groq", "nvidia", "gonkaro"]
+        return ["gemini", "openrouter", "groq", "nvidia", "gonkaro"] if has_pdf_text else ["gemini"]
     if is_image:
-        return ["cerebras", "gemini", "nvidia", "openrouter"]
+        return ["gemini", "nvidia", "openrouter"]
     if is_large_text:
-        return ["cerebras", "tokenrouter", "openrouter", "groq", "nvidia", "gonkaro"]
-    # Cerebras is the primary fast/general provider. Groq remains as a fallback
-    # (and is cooled down quickly when its key is expired/invalid).
-    return ["cerebras", "tokenrouter", "groq", "openrouter", "nvidia", "gonkaro"]
+        return ["gemini", "openrouter", "groq", "nvidia", "gonkaro"]
+    # Generation gets an OpenRouter fallback right after Groq: measured
+    # `openrouter/free` at 4.7s (5q) and 8.1s (15q), comparable to Groq's
+    # own numbers, with independent rate limits.
+    return ["groq", "openrouter", "gemini", "nvidia", "gonkaro"]
 
 
 async def _attempt_provider(
@@ -930,7 +658,6 @@ async def _attempt_provider(
     generation_mode: str = "fast",
     batch_size: Optional[int] = None,
     timeout_cap: Optional[float] = None,
-    temperature: Optional[float] = None,
 ):
     is_image = bool(file_bytes) and mime_type in IMAGE_MIMES
 
@@ -951,7 +678,7 @@ async def _attempt_provider(
         return prompt or ""
 
     if provider == "gemini":
-        if not has_usable_key(settings.GEMINI_API_KEY):
+        if not settings.GEMINI_API_KEY:
             logger.info("llm_router skip gemini: GEMINI_API_KEY not configured")
             return None, "gemini key not configured"
         base_models = list(GEMINI_MODELS[task])
@@ -974,13 +701,12 @@ async def _attempt_provider(
                 timeout=timeout,
                 generation_mode=generation_mode,
                 batch_size=batch_size,
-                temperature=temperature,
             ),
             models,
         )
 
     if provider == "groq":
-        if not has_usable_key(settings.GROQ_API_KEY):
+        if not settings.GROQ_API_KEY:
             logger.info("llm_router skip groq: GROQ_API_KEY not configured")
             return None, "groq key not configured"
         if is_image:
@@ -1003,13 +729,12 @@ async def _attempt_provider(
                 messages=messages,
                 max_output_tokens=max_output_tokens,
                 timeout=timeout,
-                temperature=temperature,
             ),
             models,
         )
 
     if provider == "nvidia":
-        if not has_usable_key(settings.NVIDIA_API_KEY):
+        if not settings.NVIDIA_API_KEY:
             logger.info("llm_router skip nvidia: NVIDIA_API_KEY not configured")
             return None, "nvidia key not configured"
         if mime_type == PDF_MIME and not pdf_text:
@@ -1030,13 +755,12 @@ async def _attempt_provider(
                 messages=messages,
                 max_output_tokens=max_output_tokens,
                 timeout=timeout,
-                temperature=temperature,
             ),
             models,
         )
 
     if provider == "gonkaro":
-        if not has_usable_key(settings.GONKARO_API_KEY):
+        if not settings.GONKARO_API_KEY:
             logger.info("llm_router skip gonkaro: GONKARO_API_KEY not configured")
             return None, "gonkaro key not configured"
         if mime_type == PDF_MIME and not pdf_text:
@@ -1057,13 +781,12 @@ async def _attempt_provider(
                 messages=messages,
                 max_output_tokens=max_output_tokens,
                 timeout=timeout,
-                temperature=temperature,
             ),
             models,
         )
 
     if provider == "openrouter":
-        if not has_usable_key(settings.OPENROUTER_API_KEY):
+        if not settings.OPENROUTER_API_KEY:
             logger.info("llm_router skip openrouter: OPENROUTER_API_KEY not configured")
             return None, "openrouter key not configured"
         if mime_type == PDF_MIME and not pdf_text:
@@ -1084,67 +807,6 @@ async def _attempt_provider(
                 messages=messages,
                 max_output_tokens=max_output_tokens,
                 timeout=timeout,
-                temperature=temperature,
-            ),
-            models,
-        )
-
-    if provider == "cerebras":
-        if not has_usable_key(settings.CEREBRAS_API_KEY):
-            logger.info("llm_router skip cerebras: CEREBRAS_API_KEY not configured")
-            return None, "cerebras key not configured"
-        if mime_type == PDF_MIME and not pdf_text:
-            return None, "pdf requires native document support"
-        models = CEREBRAS_MODELS["vision"] if is_image else CEREBRAS_MODELS[task]
-        timeout = _effective_timeout(provider)
-        effective_prompt = _prompt_for("cerebras")
-        return (
-            lambda model: _call_openai_compatible(
-                provider,
-                model,
-                task,
-                prompt=effective_prompt if task != "chat" else None,
-                schema=schema,
-                file_bytes=file_bytes if is_image else None,
-                mime_type=mime_type if is_image else None,
-                system_prompt=system_prompt,
-                messages=messages,
-                max_output_tokens=max_output_tokens,
-                timeout=timeout,
-                temperature=temperature,
-                generation_mode=generation_mode,
-                batch_size=batch_size,
-            ),
-            models,
-        )
-
-    if provider == "tokenrouter":
-        if not has_usable_key(settings.TOKENROUTER_API_KEY):
-            logger.info("llm_router skip tokenrouter: TOKENROUTER_API_KEY not configured")
-            return None, "tokenrouter key not configured"
-        if is_image:
-            return None, "tokenrouter model does not support image input"
-        if mime_type == PDF_MIME and not pdf_text:
-            return None, "pdf requires native document support"
-        models = TOKENROUTER_MODELS[task]
-        timeout = _effective_timeout(provider)
-        effective_prompt = _prompt_for("tokenrouter")
-        return (
-            lambda model: _call_openai_compatible(
-                provider,
-                model,
-                task,
-                prompt=effective_prompt if task != "chat" else None,
-                schema=schema,
-                file_bytes=None,
-                mime_type=None,
-                system_prompt=system_prompt,
-                messages=messages,
-                max_output_tokens=max_output_tokens,
-                timeout=timeout,
-                temperature=temperature,
-                generation_mode=generation_mode,
-                batch_size=batch_size,
             ),
             models,
         )
@@ -1162,7 +824,6 @@ async def generate_structured(
     system_prompt: Optional[str] = None,
     generation_mode: str = "fast",
     batch_size: Optional[int] = None,
-    temperature: Optional[float] = None,
 ) -> BaseModel:
     if not isinstance(schema, type) or not issubclass(schema, BaseModel):
         raise TypeError("schema must be a Pydantic BaseModel subclass")
@@ -1170,30 +831,27 @@ async def generate_structured(
     is_image = bool(file_bytes) and mime_type in IMAGE_MIMES
     is_pdf = bool(file_bytes) and mime_type == PDF_MIME
     is_word = bool(file_bytes) and mime_type == DOCX_MIME
-    is_presentation = bool(file_bytes) and mime_type == PPTX_MIME
     is_large_text = (not file_bytes) and len(prompt) > MAX_TEXT_CHARS_ROUTING
 
     pdf_text: Optional[str] = None
-    pdf_chars_per_page: Optional[float] = None
-    if is_word or is_presentation:
-        # .docx/.pptx are text-based: extract once and take the same fast
-        # plain-text route as text PDFs (Cerebras first).
-        office_text = _extract_docx_text(file_bytes) if is_word else _extract_pptx_text(file_bytes)
-        logger.info("llm_router office text extracted (%d chars)", len(office_text))
-        if office_text:
-            prompt = f"SOURCE MATERIAL:\n{office_text}\n\n--- END OF SOURCE MATERIAL ---\n\n{prompt}"
+    if is_word:
+        # .docx is text-based: extract it once and take the same fast
+        # plain-text route as text PDFs (Groq first).
+        docx_text = _extract_docx_text(file_bytes)
+        logger.info("llm_router docx text extracted (%d chars)", len(docx_text))
+        if docx_text:
+            prompt = f"SOURCE MATERIAL:\n{docx_text}\n\n--- END OF SOURCE MATERIAL ---\n\n{prompt}"
         file_bytes = None
         mime_type = None
+        is_word = False
         is_large_text = len(prompt) > MAX_TEXT_CHARS_ROUTING
     if is_pdf:
         pdf_info = _analyze_pdf(file_bytes, generation_mode)
         extracted_text = pdf_info["text"]
-        pdf_chars_per_page = pdf_info["chars_per_page"]
         if not pdf_info["use_raw_pdf"] and extracted_text:
-            # Text-based PDFs are far faster as plain text: Cerebras and the
-            # other text providers can read the extracted text directly, and
-            # we avoid shipping the binary document when no meaningful
-            # visuals require vision.
+            # Text-based PDFs are far faster as plain text: Groq/Gemini can
+            # read the extracted text directly, and we avoid shipping the
+            # binary document when no meaningful visuals require vision.
             prompt = f"{prompt}\n\nSOURCE MATERIAL:\n{extracted_text}"
             file_bytes = None
             mime_type = None
@@ -1202,22 +860,12 @@ async def generate_structured(
             is_large_text = len(prompt) > MAX_TEXT_CHARS_ROUTING
         else:
             # Visual/scanned PDF: send raw PDF to Gemini first, but keep any
-            # meaningful extracted text (>= 40 chars/page) for plain-text
-            # fallback. Per-page density avoids watermarks/footers hiding a
-            # scanned document behind a handful of repeated tokens.
-            pdf_text = (
-                extracted_text
-                if pdf_chars_per_page >= PDF_OCR_MIN_CHARS_PER_PAGE
-                else None
-            )
+            # meaningful extracted text (>= 100 chars) for plain-text fallback.
+            pdf_text = extracted_text if len(extracted_text.strip()) >= PDF_FALLBACK_MIN_TEXT_CHARS else None
 
     notes: list[str] = []
     last_error: Optional[BaseException] = None
-    has_pdf_text = bool(
-        pdf_text
-        and pdf_chars_per_page is not None
-        and pdf_chars_per_page >= PDF_OCR_MIN_CHARS_PER_PAGE
-    )
+    has_pdf_text = bool(pdf_text and len(pdf_text.strip()) >= PDF_FALLBACK_MIN_TEXT_CHARS)
 
     if pdf_text is not None and not is_pdf:
         logger.info(
@@ -1231,99 +879,74 @@ async def generate_structured(
         else None
     )
 
-    async def run_route(route_list: list[str]):
-        nonlocal last_error
-        for provider in route_list:
-            remaining: Optional[float] = None
+    for provider in _route_order(is_large_text, is_image, is_pdf, has_pdf_text=has_pdf_text):
+        remaining: Optional[float] = None
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.5:
+                notes.append("overall deadline exceeded")
+                break
+        attempt, models = await _attempt_provider(
+            provider,
+            task,
+            prompt=prompt,
+            schema=schema,
+            file_bytes=file_bytes,
+            mime_type=mime_type,
+            system_prompt=system_prompt,
+            pdf_text=pdf_text,
+            generation_mode=generation_mode,
+            batch_size=batch_size,
+            timeout_cap=remaining,
+        )
+        if attempt is None:
+            continue
+        for model in models:
             if deadline is not None:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0.5:
                     notes.append("overall deadline exceeded")
                     break
-            attempt, models = await _attempt_provider(
-                provider,
-                task,
-                prompt=prompt,
-                schema=schema,
-                file_bytes=file_bytes,
-                mime_type=mime_type,
-                system_prompt=system_prompt,
-                pdf_text=pdf_text,
-                generation_mode=generation_mode,
-                batch_size=batch_size,
-                timeout_cap=remaining,
-                temperature=temperature,
-            )
-            if attempt is None:
+            if await _is_cooldown(provider, model):
+                logger.info("llm_router skip %s:%s (on cooldown)", provider, model)
+                notes.append(f"{provider}:{model} cooldown")
                 continue
-            for model in models:
-                if deadline is not None:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0.5:
-                        notes.append("overall deadline exceeded")
-                        break
-                if await _is_cooldown(provider, model):
-                    logger.info("llm_router skip %s:%s (on cooldown)", provider, model)
-                    notes.append(f"{provider}:{model} cooldown")
-                    continue
-                try:
-                    logger.info("llm_router attempt %s:%s (task=%s)", provider, model, task)
-                    started = time.perf_counter()
-                    if remaining is not None:
-                        result = await asyncio.wait_for(attempt(model), timeout=remaining)
-                    else:
-                        result = await attempt(model)
-                    logger.info(
-                        "llm_router success %s:%s (task=%s) in %.1fs",
-                        provider, model, task, time.perf_counter() - started,
-                    )
-                    return result
-                except asyncio.TimeoutError as exc:
-                    last_error = exc
+            try:
+                logger.info("llm_router attempt %s:%s (task=%s)", provider, model, task)
+                started = time.perf_counter()
+                if remaining is not None:
+                    result = await asyncio.wait_for(attempt(model), timeout=remaining)
+                else:
+                    result = await attempt(model)
+                logger.info(
+                    "llm_router success %s:%s (task=%s) in %.1fs",
+                    provider, model, task, time.perf_counter() - started,
+                )
+                return result
+            except asyncio.TimeoutError as exc:
+                last_error = exc
+                await _mark_cooldown(provider, model, exc)
+                notes.append(f"{provider}:{model} timeout")
+            except Exception as exc:
+                last_error = exc
+                kind = _classify(exc)
+                if kind == "auth":
+                    # An invalid/revoked API key affects every model on this provider.
+                    for m in models:
+                        await _mark_cooldown(provider, m, exc)
+                    notes.append(f"{provider}:{model} failed (auth)")
+                    break
+                if _should_set_cooldown(exc):
                     await _mark_cooldown(provider, model, exc)
-                    notes.append(f"{provider}:{model} timeout")
-                except Exception as exc:
-                    last_error = exc
-                    kind = _classify(exc)
-                    if kind == "auth":
-                        for m in models:
-                            await _mark_cooldown(provider, m, exc)
-                        notes.append(f"{provider}:{model} failed (auth)")
-                        break
-                    if _should_set_cooldown(exc):
-                        await _mark_cooldown(provider, model, exc)
-                    notes.append(f"{provider}:{model} failed ({kind})")
-            if deadline is not None and (deadline - time.monotonic()) <= 0.5:
-                break
+                notes.append(f"{provider}:{model} failed ({kind})")
+        if deadline is not None and (deadline - time.monotonic()) <= 0.5:
+            break
 
-        logger.warning("llm_router exhausted for task=%s; notes=%s", task, notes)
-        raise LLMRouterError(
-            f"All providers failed to produce a response for task '{task}'. "
-            + ("; ".join(notes) if notes else "no configured provider keys.")
-        ) from last_error
-
-    # Scanned/raw PDFs: try Gemini's native PDF support first. If it fails
-    # (e.g. rate limit), OCR the pages with Cerebras vision and continue
-    # through the normal text provider chain.
-    is_scanned_pdf = is_pdf and not has_pdf_text
-    if is_scanned_pdf:
-        try:
-            return await run_route(["gemini"])
-        except LLMRouterError as gemini_err:
-            ocr_text = await _ocr_scanned_pdf(file_bytes)
-            if ocr_text and ocr_text.strip():
-                prompt = f"{prompt}\\n\\nSOURCE MATERIAL:\\n{ocr_text}"
-                pdf_text = ocr_text
-                is_pdf = False
-                is_large_text = len(prompt) > MAX_TEXT_CHARS_ROUTING
-                has_pdf_text = True
-                file_bytes = None
-                mime_type = None
-            else:
-                raise gemini_err
-
-    route = _route_order(is_large_text, is_image, is_pdf, has_pdf_text=has_pdf_text)
-    return await run_route(route)
+    logger.warning("llm_router exhausted for task=%s; notes=%s", task, notes)
+    raise LLMRouterError(
+        f"All providers failed to produce a response for task '{task}'. "
+        + ("; ".join(notes) if notes else "no configured provider keys.")
+    ) from last_error
 
 
 async def generate_chat(
@@ -1369,16 +992,8 @@ async def generate_chat(
                 notes.append(f"{provider}:{model} timeout")
             except Exception as exc:
                 last_error = exc
-                kind = _classify(exc)
-                if kind == "auth":
-                    # A bad key affects every model on this provider; cool the
-                    # whole provider down and move on instead of retrying it.
-                    for m in models:
-                        await _mark_cooldown(provider, m, exc)
-                    notes.append(f"{provider}:{model} failed (auth)")
-                    break
                 await _mark_cooldown(provider, model, exc)
-                notes.append(f"{provider}:{model} failed ({kind})")
+                notes.append(f"{provider}:{model} failed ({_classify(exc)})")
 
     logger.warning("llm_router chat exhausted; notes=%s", notes)
     raise LLMRouterError(

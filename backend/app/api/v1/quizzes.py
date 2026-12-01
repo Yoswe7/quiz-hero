@@ -1,5 +1,4 @@
 import json
-import logging
 import secrets
 import string
 import uuid
@@ -18,10 +17,10 @@ from app.schemas.quiz import (
     AssignStudentRequest,
     ClassroomCreateRequest,
     JoinClassroomRequest,
+    ArchiveClassroomRequest,
     ClassroomResponse,
-    QuizClassroomUpdateRequest,
 )
-from app.models import User, Classroom, ClassroomMembership, Quiz, Submission, QuizAttempt
+from app.models import User, Classroom, ClassroomMembership, Quiz, Submission
 from app.api.dependencies import get_db_session, get_current_user, require_teacher, require_student
 from app.services.quiz_service import (
     assemble_quiz_from_pool_and_llm,
@@ -43,16 +42,22 @@ from app.crud.crud_quiz import (
     update_quiz,
     assign_student_to_quiz,
     quiz_is_assigned_to_student,
+    quiz_is_assigned_to_student_or_class,
+    quiz_availability_status,
     quiz_is_visible_to_student,
     get_student_class_ids,
-    get_or_create_in_progress_attempt,
-    move_quiz_to_classroom,
-    soft_delete_classroom,
 )
 from app.core.rate_limit import ai_concurrency_limit, rate_limit
 
 router = APIRouter()
-logger = logging.getLogger("quiz_hero")
+
+
+def _normalize_utc_datetime(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 @router.post("/generate-quiz")
@@ -84,15 +89,12 @@ async def generate_quiz_endpoint(
             "fallback_notice": fallback_notice,
             "served_from_cache": served_from_cache,
         }
-    except HTTPException:
-        raise
     except json.JSONDecodeError:
         raise HTTPException(status_code=502, detail="AI returned invalid JSON. Please try again.")
     except ValueError as e:
         raise HTTPException(status_code=502, detail=f"Assessment generation failed: {str(e)}")
     except Exception as e:
-        logger.exception("Failed to generate quiz: %s", e)
-        raise HTTPException(status_code=500, detail="Internal server error")
+        raise HTTPException(status_code=500, detail=f"Failed to generate quiz: {str(e)}")
 
 
 @router.post("/publish-quiz-stream")
@@ -180,8 +182,7 @@ async def publish_quiz_endpoint(
     except ValueError as e:
         raise HTTPException(status_code=502, detail=f"Assessment generation failed: {str(e)}")
     except Exception as e:
-        logger.exception("Failed to publish quiz: %s", e)
-        raise HTTPException(status_code=500, detail="Internal server error")
+        raise HTTPException(status_code=500, detail=f"Failed to generate quiz: {str(e)}")
 
 
 @router.post("/publish-quiz-stream")
@@ -228,7 +229,7 @@ async def list_quizzes_endpoint(
         quizzes = [
             q for q in quizzes
             if q.review_status == "published"
-            and quiz_is_visible_to_student(q, current_user.email, class_ids)
+            and quiz_is_assigned_to_student_or_class(q, current_user.email, class_ids)
         ]
         if quizzes:
             sub_result = await db.execute(
@@ -284,12 +285,13 @@ async def list_quizzes_endpoint(
                 "quiz_type": q.quiz_type,
                 "question_count": q.question_count,
                 "created_by_email": q.created_by_email,
-                "created_at": q.created_at,
+                "created_at": _normalize_utc_datetime(q.created_at),
                 "course_code": q.course_code,
                 "class_section": q.class_section,
                 "classroom_id": q.classroom_id,
-                "available_from": q.available_from,
-                "due_at": q.due_at,
+                "available_from": _normalize_utc_datetime(q.available_from),
+                "due_at": _normalize_utc_datetime(q.due_at),
+                "availability_status": quiz_availability_status(q),
                 "assigned_student_emails": q.assigned_student_emails or [],
                 "assigned_count": assigned_count,
                 "review_status": q.review_status,
@@ -332,25 +334,46 @@ async def create_classroom_endpoint(
 async def list_classrooms_endpoint(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
+    include_archived: bool = False,
 ):
     if current_user.role.upper() == "TEACHER":
-        result = await db.execute(
-            select(Classroom).where(
-                Classroom.created_by_email == current_user.email,
-                Classroom.is_active.is_(True),
-            )
-        )
+        statement = select(Classroom).where(Classroom.created_by_email == current_user.email)
+        if not include_archived:
+            statement = statement.where(Classroom.is_archived.is_(False))
+        result = await db.execute(statement)
         return result.scalars().all()
-    normalized_email = current_user.email.strip().lower()
     result = await db.execute(
         select(Classroom)
         .join(ClassroomMembership, ClassroomMembership.classroom_id == Classroom.id)
         .where(
-            ClassroomMembership.student_email == normalized_email,
-            Classroom.is_active.is_(True),
+            ClassroomMembership.student_email == current_user.email,
+            Classroom.is_archived.is_(False),
         )
     )
     return result.scalars().all()
+
+
+@router.patch("/classrooms/{classroom_id}/archive", response_model=ClassroomResponse)
+async def set_classroom_archived_endpoint(
+    classroom_id: str,
+    request: ArchiveClassroomRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_teacher),
+):
+    result = await db.execute(
+        select(Classroom).where(
+            Classroom.id == classroom_id,
+            Classroom.created_by_email == current_user.email,
+        )
+    )
+    classroom = result.scalar_one_or_none()
+    if not classroom or not classroom.is_active:
+        raise HTTPException(status_code=404, detail="Class not found.")
+
+    classroom.is_archived = request.is_archived
+    await db.commit()
+    await db.refresh(classroom)
+    return classroom
 
 
 @router.get("/classrooms/{classroom_id}/members")
@@ -363,7 +386,6 @@ async def list_classroom_members_endpoint(
         select(Classroom).where(
             Classroom.id == classroom_id,
             Classroom.created_by_email == current_user.email,
-            Classroom.is_active.is_(True),
         )
     )
     classroom = classroom_result.scalar_one_or_none()
@@ -412,34 +434,6 @@ async def list_classroom_members_endpoint(
     }
 
 
-@router.delete("/classrooms/{classroom_id}")
-async def delete_classroom_endpoint(
-    classroom_id: str,
-    db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(require_teacher),
-):
-    """Soft-delete a class, detach its quizzes, and remove memberships."""
-    classroom_result = await db.execute(
-        select(Classroom).where(
-            Classroom.id == classroom_id,
-            Classroom.created_by_email == current_user.email,
-        )
-    )
-    classroom = classroom_result.scalar_one_or_none()
-    if not classroom or not classroom.is_active:
-        raise HTTPException(status_code=404, detail="Class not found or already deleted.")
-
-    detached_quizzes = await soft_delete_classroom(db, classroom_id)
-    if detached_quizzes is None:
-        raise HTTPException(status_code=404, detail="Class not found or already deleted.")
-
-    return {
-        "message": "Class deleted successfully. Its assessments are now unassigned.",
-        "classroom_id": classroom_id,
-        "detached_quizzes": detached_quizzes,
-    }
-
-
 @router.post("/classrooms/join", response_model=ClassroomResponse)
 async def join_classroom_endpoint(
     request: JoinClassroomRequest,
@@ -451,20 +445,20 @@ async def join_classroom_endpoint(
         select(Classroom).where(
             Classroom.invite_code == invite_code,
             Classroom.is_active.is_(True),
+            Classroom.is_archived.is_(False),
         )
     )
     classroom = result.scalar_one_or_none()
     if not classroom:
-        raise HTTPException(status_code=404, detail="Class invite code not found or inactive.")
-    normalized_email = current_user.email.strip().lower()
+        raise HTTPException(status_code=404, detail="Class invite code not found, inactive, or archived.")
     existing = await db.execute(
         select(ClassroomMembership).where(
             ClassroomMembership.classroom_id == classroom.id,
-            ClassroomMembership.student_email == normalized_email,
+            ClassroomMembership.student_email == current_user.email,
         )
     )
     if not existing.scalar_one_or_none():
-        db.add(ClassroomMembership(classroom_id=classroom.id, student_email=normalized_email))
+        db.add(ClassroomMembership(classroom_id=classroom.id, student_email=current_user.email))
         await db.commit()
     return classroom
 
@@ -498,7 +492,6 @@ async def get_quiz_endpoint(
     is_completed = False
     retake_locked = False
     lock_reason: str | None = None
-    attempt_id: int | None = None
 
     if current_user.role.upper() == "STUDENT":
         if quiz.review_status != "published":
@@ -524,12 +517,6 @@ async def get_quiz_endpoint(
                 retake_locked = True
                 lock_reason = "Maximum number of attempts reached for this assessment."
 
-        if not retake_locked:
-            attempt = await get_or_create_in_progress_attempt(
-                db, quiz.id, current_user.email, student_id=current_user.id
-            )
-            attempt_id = attempt.id
-
     student_questions = []
     if not retake_locked:
         for q in quiz.questions:
@@ -549,11 +536,11 @@ async def get_quiz_endpoint(
         quiz_type=quiz.quiz_type,
         question_count=quiz.question_count,
         created_by_email=quiz.created_by_email,
-        created_at=quiz.created_at,
+        created_at=_normalize_utc_datetime(quiz.created_at),
         course_code=quiz.course_code,
         class_section=quiz.class_section,
-        available_from=quiz.available_from,
-        due_at=quiz.due_at,
+        available_from=_normalize_utc_datetime(quiz.available_from),
+        due_at=_normalize_utc_datetime(quiz.due_at),
         question_time_limit_seconds=quiz.question_time_limit_seconds,
         allow_retakes=quiz.allow_retakes,
         max_attempts=quiz.max_attempts,
@@ -561,7 +548,6 @@ async def get_quiz_endpoint(
         is_completed=is_completed,
         retake_locked=retake_locked,
         lock_reason=lock_reason,
-        attempt_id=attempt_id,
         questions=student_questions,
     )
 
@@ -719,50 +705,6 @@ async def assign_student_endpoint(
         "quiz_id": quiz.id,
         "student_email": request.student_email,
         "already_assigned": already_assigned,
-    }
-
-
-@router.patch("/quizzes/{quiz_id}/classroom")
-async def move_quiz_to_classroom_endpoint(
-    quiz_id: str,
-    request: QuizClassroomUpdateRequest,
-    db: AsyncSession = Depends(get_db_session),
-    current_user: User = Depends(require_teacher),
-):
-    """Move an assessment into a class, or detach it by sending null."""
-    quiz = await get_quiz_by_id(db, quiz_id)
-    if not quiz:
-        raise HTTPException(status_code=404, detail="Assessment not found")
-    if not quiz.created_by_email or quiz.created_by_email.lower() != current_user.email.lower():
-        raise HTTPException(status_code=403, detail="You can only move your own assessments.")
-
-    target_classroom_id = request.classroom_id
-    if target_classroom_id is not None and target_classroom_id.strip():
-        target_classroom_id = target_classroom_id.strip()
-        classroom_result = await db.execute(
-            select(Classroom).where(
-                Classroom.id == target_classroom_id,
-                Classroom.created_by_email == current_user.email,
-                Classroom.is_active.is_(True),
-            )
-        )
-        if not classroom_result.scalar_one_or_none():
-            raise HTTPException(status_code=404, detail="Class not found or inactive.")
-    else:
-        target_classroom_id = None
-
-    updated = await move_quiz_to_classroom(db, quiz_id, target_classroom_id)
-    if not updated:
-        raise HTTPException(status_code=404, detail="Assessment not found")
-
-    return {
-        "message": (
-            "Assessment moved to class successfully."
-            if target_classroom_id
-            else "Assessment moved to Unassigned."
-        ),
-        "quiz_id": quiz_id,
-        "classroom_id": updated.classroom_id,
     }
 
 

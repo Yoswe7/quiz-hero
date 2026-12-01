@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { compressAvatarImage } from "@/lib/compress-avatar-image";
 
 const INITIALS_PRESETS = [
   {
@@ -26,9 +27,6 @@ const INITIALS_PRESETS = [
   },
 ] as const;
 
-const MAX_AVATAR_FILE_SIZE = 1.5 * 1024 * 1024;
-const MAX_AVATAR_DIMENSION = 1024;
-
 function getInitials(name: string): string {
   const parts = name
     .trim()
@@ -39,62 +37,6 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function readAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-      } else {
-        reject(new Error("The selected photo could not be read."));
-      }
-    };
-    reader.onerror = () => reject(new Error("The selected photo could not be read."));
-    reader.readAsDataURL(blob);
-  });
-}
-
-async function compressAvatar(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file);
-  try {
-    let scale = Math.min(
-      1,
-      MAX_AVATAR_DIMENSION / Math.max(image.width, image.height)
-    );
-    let quality = 0.85;
-
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("This photo could not be processed.");
-
-      context.fillStyle = "#fff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      const compressed = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, "image/jpeg", quality);
-      });
-      if (!compressed) throw new Error("This photo could not be compressed.");
-      if (compressed.size <= MAX_AVATAR_FILE_SIZE) return compressed;
-
-      if (quality > 0.55) {
-        quality -= 0.1;
-      } else {
-        scale *= 0.75;
-        quality = 0.85;
-      }
-    }
-
-    throw new Error("This photo is too large to process. Please choose another image.");
-  } finally {
-    image.close();
-  }
-}
-
 export default function StudentSettingsPage() {
   const { user } = useAuth();
 
@@ -103,6 +45,7 @@ export default function StudentSettingsPage() {
   const [selectedPreset, setSelectedPreset] = useState<string>("sage");
   const [customAvatarDataUrl, setCustomAvatarDataUrl] = useState<string>("");
   const [avatarRemoved, setAvatarRemoved] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string>("");
 
   useEffect(() => {
@@ -127,16 +70,10 @@ export default function StudentSettingsPage() {
     if (!file) return;
     e.target.value = "";
 
-    if (!file.type.startsWith("image/")) {
-      setSavedMessage("Please choose a valid image file.");
-      return;
-    }
-
+    setIsProcessingImage(true);
+    setSavedMessage("Processing photo...");
     try {
-      const avatar = file.size > MAX_AVATAR_FILE_SIZE
-        ? await compressAvatar(file)
-        : file;
-      const dataUrl = await readAsDataUrl(avatar);
+      const dataUrl = await compressAvatarImage(file);
       setCustomAvatarDataUrl(dataUrl);
       setSelectedPreset("custom");
       setAvatarRemoved(false);
@@ -147,12 +84,14 @@ export default function StudentSettingsPage() {
           ? error.message
           : "This photo could not be processed. Please choose another image."
       );
+    } finally {
+      setIsProcessingImage(false);
     }
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || isProcessingImage) return;
 
     const cleanName = fullName.trim() || user.full_name || user.name || "Student";
     const cleanUsername = username
@@ -257,6 +196,7 @@ export default function StudentSettingsPage() {
                   <button
                     key={preset.id}
                     type="button"
+                    disabled={isProcessingImage}
                     onClick={() => {
                       setSelectedPreset(preset.id);
                       setCustomAvatarDataUrl("");
@@ -280,24 +220,26 @@ export default function StudentSettingsPage() {
               })}
 
               <label className="cursor-pointer rounded-xl border border-dashed border-[#5b7f2c] bg-[#eef5e9]/40 px-3.5 py-2.5 text-xs font-semibold text-cvsu-dark transition hover:bg-[#eef5e9]">
-                Upload Photo
+                {isProcessingImage ? "Processing..." : "Upload Photo"}
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleImageUpload}
                   className="hidden"
+                  disabled={isProcessingImage}
                 />
               </label>
               {selectedPreset === "custom" && customAvatarDataUrl && (
                 <button
                   type="button"
+                  disabled={isProcessingImage}
                   onClick={() => {
                     setCustomAvatarDataUrl("");
                     setSelectedPreset("sage");
                     setAvatarRemoved(true);
                     setSavedMessage("Photo removed. Save changes to use your initials.");
                   }}
-                  className="rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 cursor-pointer"
+                  className="cursor-pointer rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50"
                 >
                   Remove Photo
                 </button>
@@ -367,6 +309,7 @@ export default function StudentSettingsPage() {
         <div className="flex justify-end pt-2">
           <button
             type="submit"
+            disabled={isProcessingImage}
             className="rounded-xl bg-[#5b7f2c] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-2xs transition hover:bg-cvsu-dark cursor-pointer"
           >
             Save Changes
