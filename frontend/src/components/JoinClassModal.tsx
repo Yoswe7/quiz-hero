@@ -56,7 +56,10 @@ export default function JoinClassModal({
       setJoinMessage(`Joined ${classroom.name}.`);
       setInviteCode("");
       clearDraft(draftKey);
-      await queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["quizzes"] }),
+        queryClient.invalidateQueries({ queryKey: ["classrooms", "student"] }),
+      ]);
     } catch (error) {
       setJoinMessage(error instanceof Error ? error.message : "Unable to join class.");
     } finally {

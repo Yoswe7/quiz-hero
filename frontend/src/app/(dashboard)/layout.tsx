@@ -24,6 +24,7 @@ const FACULTY_NAV_ITEMS = [
 
 const STUDENT_NAV_ITEMS = [
   { href: "/dashboard", icon: "☑", label: "Assigned" },
+  { href: "/student/classes", icon: "▣", label: "Classes" },
   { href: "/review", icon: "↻", label: "Due Reviews" },
   { href: "/grades", icon: "▥", label: "Gradebook" },
   { href: "/student/settings", icon: "⚙", label: "Settings" },
