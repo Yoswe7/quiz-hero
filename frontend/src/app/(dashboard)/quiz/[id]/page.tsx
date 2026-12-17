@@ -106,12 +106,12 @@ export default function QuizPage() {
   if (isStudent && !isTeacherPreview && quizDetail.retake_locked) {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-5">
-        <div className="rounded-3xl border border-stone-200 bg-[#F7F7F2] p-6 space-y-2">
-          <span className="inline-block rounded-full border border-stone-300 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-stone-700">
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 space-y-2 shadow-sm">
+          <span className="inline-block rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
             Assessment Locked
           </span>
-          <h2 className="font-syne text-xl text-[#1C1C1C]">{quizDetail.topic}</h2>
-          <p className="text-sm text-stone-600 font-medium">
+          <h2 className="text-xl font-semibold text-[var(--text-primary)]">{quizDetail.topic}</h2>
+          <p className="text-sm text-[var(--text-secondary)]">
             {quizDetail.lock_reason || "You have already submitted this assessment and retakes are not enabled."}
           </p>
         </div>
@@ -119,14 +119,14 @@ export default function QuizPage() {
           <button
             type="button"
             onClick={() => router.push("/grades")}
-            className="px-5 py-2.5 rounded-full bg-cvsu-green hover:bg-cvsu-dark text-white text-xs font-bold transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white text-sm font-semibold transition-colors cursor-pointer"
           >
             View My Progress
           </button>
           <button
             type="button"
             onClick={() => router.push("/dashboard")}
-            className="px-5 py-2.5 rounded-full border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] text-sm font-medium transition-colors cursor-pointer"
           >
             Back to Dashboard
           </button>

@@ -4,7 +4,14 @@ import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CvSUUser } from "@/types/quiz";
 import { sendChatMessage } from "@/lib/api";
-import { IconCvSU } from "@/components/icons";
+import {
+  IconCvSU,
+  IconMessage,
+  IconRefresh,
+  IconSend,
+  IconTrash,
+  IconX,
+} from "@/components/icons";
 
 interface Props {
   currentUser?: CvSUUser | null;
@@ -435,92 +442,87 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
 
   return (
     <div className={`fixed bottom-5 right-5 ${isOpen ? "z-50" : "z-30"}`}>
-      
+
       {/* Floating Toggle Button */}
       {!isOpen && (
-        <motion.button
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          whileHover={{ scale: 1.06, y: -2 }}
-          whileTap={{ scale: 0.95 }}
+        <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="relative flex items-center gap-3 px-5 py-3.5 bg-cvsu-dark text-white rounded-full shadow-[0_15px_35px_-5px_rgba(9,60,41,0.4)] border border-cvsu-vibrant/40 hover:border-cvsu-vibrant transition-colors cursor-pointer group"
+          className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--brand-forest)] px-4 py-2.5 text-white shadow-sm transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer"
           aria-label="Open Hero Bot AI Study Assistant"
         >
-          {/* Animated Pulsing Status Dot */}
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cvsu-vibrant opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-cvsu-vibrant" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
+            <IconMessage size={17} />
           </span>
 
-          <div className="w-7 h-7 bg-transparent text-cvsu-dark flex items-center justify-center font-bold text-xs">
-            <IconCvSU size={90} />
-          </div>
-
           <div className="text-left hidden sm:block">
-            <div className="flex items-center gap-1.5">
-              <p className="text-xs font-bold text-white leading-none">Hero Bot</p>
-              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded-full bg-cvsu-vibrant text-cvsu-dark">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-semibold text-white leading-none">Hero Bot</p>
+              <span className="rounded-full bg-[var(--brand-gold)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[#18181B]">
                 CvSU Imus
               </span>
             </div>
-            <p className="text-[10px] text-cvsu-vibrant font-medium mt-0.5 leading-none">AI Study & Exam Partner</p>
+            <p className="mt-1 text-[11px] text-white/75 leading-none">AI Study Assistant</p>
           </div>
-        </motion.button>
+        </button>
       )}
 
       {/* Expanded Chatbot Modal Window */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.92, y: 25 }}
-            transition={{ type: "spring", stiffness: 140, damping: 18 }}
-            className="w-[360px] sm:w-[420px] h-[580px] max-h-[85vh] bg-white rounded-3xl shadow-[0_30px_70px_-15px_rgba(0,0,0,0.35)] border border-slate-200/90 overflow-hidden flex flex-col text-slate-900"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="w-[calc(100vw-2.5rem)] max-w-[360px] sm:w-[420px] sm:max-w-[420px] h-[560px] max-h-[85vh] bg-[var(--bg-surface)] rounded-xl shadow-md border border-[var(--border-default)] overflow-hidden flex flex-col text-[var(--text-primary)]"
           >
             {/* Header */}
-            <div className="p-4 bg-cvsu-dark text-white flex items-center justify-between shadow-xs">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-transparent text-cvsu-dark flex items-center justify-center font-bold shadow-xs">
-                  <IconCvSU size={90} />
+            <div className="px-4 py-3 bg-[var(--brand-forest)] text-white flex items-center justify-between border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                  <IconCvSU size={24} />
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-xs sm:text-sm font-bold tracking-tight text-white">Hero Bot</h3>
-                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded-full bg-cvsu-vibrant text-cvsu-dark">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs sm:text-sm font-semibold tracking-tight text-white">Hero Bot</h3>
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/15 text-white">
                       Imus Campus
                     </span>
                   </div>
-                  <p className="text-[10px] text-white/70">
+                  <p className="text-[11px] text-white/75">
                     {currentUser
                       ? `${currentUser.full_name} (${currentUser.role?.toLowerCase() === "teacher" ? "Faculty" : "Student"})`
-                      : "Cavite State University – Imus"}
+                      : "Cavite State University – Imus Campus"}
                   </p>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-1 text-white/70">
+              <div className="flex items-center gap-1 text-white/80">
                 <button
+                  type="button"
                   onClick={handleClearChat}
                   title="Clear chat history"
-                  className="p-1.5 hover:text-white hover:bg-white/10 rounded-lg transition-colors text-xs"
+                  aria-label="Clear chat history"
+                  className="flex h-9 w-9 items-center justify-center hover:text-white hover:bg-white/10 rounded-lg transition-colors duration-150 cursor-pointer"
                 >
-                  🗑️
+                  <IconTrash size={16} />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
                   title="Minimize chat"
-                  className="p-1.5 hover:text-white hover:bg-white/10 rounded-lg transition-colors text-xs font-bold"
+                  aria-label="Minimize chat"
+                  className="flex h-9 w-9 items-center justify-center hover:text-white hover:bg-white/10 rounded-lg transition-colors duration-150 cursor-pointer"
                 >
-                  ✕
+                  <IconX size={16} />
                 </button>
               </div>
             </div>
 
             {/* Scrollable Message History */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-stone-50/60 text-xs sm:text-sm">
+            <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[var(--bg-canvas)] text-xs sm:text-sm">
               {messages.map((msg) => {
                 const isUser = msg.role === "user";
                 const isError = msg.id.startsWith("err-");
@@ -530,12 +532,12 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
                     className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[85%] p-3.5 rounded-2xl leading-relaxed ${
+                      className={`max-w-[85%] p-3 rounded-xl leading-relaxed ${
                         isUser
-                          ? "bg-cvsu-green text-white rounded-tr-xs shadow-xs"
+                          ? "bg-[var(--brand-pine)] text-white"
                           : isError
-                          ? "bg-red-50 text-red-950 border border-red-200 rounded-tl-xs shadow-2xs"
-                          : "bg-white text-slate-800 border border-slate-200/90 rounded-tl-xs shadow-2xs"
+                          ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border border-[var(--status-danger-border)]"
+                          : "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)]"
                       }`}
                     >
                       <div className="break-words font-normal">
@@ -549,14 +551,15 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
                               const lastUserMsg = [...messages].reverse().find((m) => m.role === "user");
                               if (lastUserMsg) handleSendMessage(lastUserMsg.content);
                             }}
-                            className="text-[11px] font-bold text-red-700 hover:text-red-900 underline flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-semibold text-[var(--status-danger-text)] underline inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <span>↻ Retry query</span>
+                            <IconRefresh size={13} />
+                            <span>Retry query</span>
                           </button>
                         </div>
                       )}
                     </div>
-                    <span className="text-[9px] text-slate-400 mt-1 px-1 font-mono">
+                    <span className="text-[11px] text-[var(--text-secondary)] mt-1 px-1 font-mono tabular-nums">
                       {msg.timestamp}
                     </span>
                   </div>
@@ -565,13 +568,13 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
 
               {/* Typing / Loading Bubble */}
               {isLoading && (
-                <div className="flex items-center gap-2 text-xs text-slate-500 bg-white p-3 rounded-2xl border border-slate-200 w-fit">
-                  <div className="flex gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cvsu-green animate-bounce [animation-delay:-0.3s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-cvsu-green animate-bounce [animation-delay:-0.15s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-cvsu-green animate-bounce" />
+                <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-surface)] px-3 py-2.5 rounded-xl border border-[var(--border-default)] w-fit">
+                  <div className="flex gap-1" aria-hidden="true">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-pine)] animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-pine)] animate-pulse [animation-delay:150ms]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-pine)] animate-pulse [animation-delay:300ms]" />
                   </div>
-                  <span className="text-[11px] font-medium text-slate-600">Hero Bot is analyzing...</span>
+                  <span className="text-xs font-medium text-[var(--text-secondary)]">Hero Bot is analyzing...</span>
                 </div>
               )}
 
@@ -580,12 +583,13 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
 
             {/* Suggestion Chips */}
             {messages.length <= 3 && !isLoading && (
-              <div className="px-4 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="px-4 py-2 bg-[var(--bg-surface)] border-t border-[var(--border-default)] flex gap-1.5 overflow-x-auto">
                 {DEFAULT_SUGGESTIONS.map((s, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => handleSendMessage(s)}
-                    className="text-[11px] font-medium bg-stone-100 hover:bg-cvsu-light hover:text-cvsu-dark hover:border-cvsu-green border border-slate-200 px-3 py-1.5 rounded-full shrink-0 transition-colors cursor-pointer text-slate-700"
+                    className="text-xs font-medium bg-[var(--bg-subtle)] hover:bg-[var(--brand-pine-tint)] hover:text-[var(--brand-pine-hover)] border border-[var(--border-default)] px-3 py-1.5 rounded-lg shrink-0 transition-colors duration-150 cursor-pointer text-[var(--text-primary)]"
                   >
                     {s}
                   </button>
@@ -594,7 +598,7 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
             )}
 
             {/* Input Bar */}
-            <div className="p-3 bg-white border-t border-slate-200/80">
+            <div className="p-3 bg-[var(--bg-surface)] border-t border-[var(--border-default)]">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -610,13 +614,13 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   disabled={isLoading}
-                  className="flex-1 px-4 py-2.5 text-xs sm:text-sm bg-stone-100 rounded-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20 focus:border-cvsu-green text-slate-900 placeholder:text-slate-400"
+                  className="min-h-[44px] flex-1 px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-subtle)] rounded-lg border border-[var(--border-default)] focus:outline-none focus:border-[var(--brand-pine)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
                 />
                 {isLoading ? (
                   <button
                     type="button"
                     onClick={handleStopResponse}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-600 text-white transition-colors hover:bg-cvsu-green"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--text-secondary)] text-white transition-colors duration-150 hover:bg-[var(--brand-pine)] cursor-pointer"
                     aria-label="Stop Hero Bot response"
                     title="Stop Hero Bot response"
                   >
@@ -633,13 +637,10 @@ export default function AIChatbot({ currentUser, activeTopic }: Props) {
                   <button
                     type="submit"
                     disabled={!input.trim()}
-                    className="w-9 h-9 rounded-full bg-cvsu-green hover:bg-cvsu-dark text-white disabled:opacity-40 flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-xs hover:scale-105"
+                    className="h-11 w-11 rounded-lg bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white disabled:opacity-40 flex items-center justify-center transition-colors duration-150 shrink-0 cursor-pointer"
                     aria-label="Send Message to Hero Bot"
                   >
-                    <svg className="w-4 h-4 translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="22" y1="2" x2="11" y2="13" />
-                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                    </svg>
+                    <IconSend size={16} />
                   </button>
                 )}
               </form>

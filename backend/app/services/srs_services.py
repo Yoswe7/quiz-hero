@@ -8,7 +8,7 @@ from app.models.srs import ReviewItem
 
 MIN_EASINESS = 1.3
 
-async def get_due_items(session: AsyncSession, user_email: str, limit: int = 50) -> List[ReviewItem]:
+async def get_due_items(session: AsyncSession, user_email: str, limit: int | None = 50) -> List[ReviewItem]:
     """
     Return items whose next_review_at is <= now or null (new items).
     """
@@ -17,12 +17,14 @@ async def get_due_items(session: AsyncSession, user_email: str, limit: int = 50)
         ReviewItem.user_email == user_email,
     ).where(
         (ReviewItem.next_review_at == None) | (ReviewItem.next_review_at <= now)
-    ).limit(limit)
+    )
+    if limit is not None:
+        q = q.limit(limit)
     result = await session.execute(q)
     return result.scalars().all()
 
 
-async def get_all_items(session: AsyncSession, user_email: str, limit: int = 100) -> List[ReviewItem]:
+async def get_all_items(session: AsyncSession, user_email: str, limit: int | None = 100) -> List[ReviewItem]:
     """
     Return all SRS items belonging to a student regardless of next_review_at.
     """
@@ -30,8 +32,9 @@ async def get_all_items(session: AsyncSession, user_email: str, limit: int = 100
         select(ReviewItem)
         .where(ReviewItem.user_email == user_email)
         .order_by(ReviewItem.created_at.asc())
-        .limit(limit)
     )
+    if limit is not None:
+        q = q.limit(limit)
     result = await session.execute(q)
     return result.scalars().all()
 

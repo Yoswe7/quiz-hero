@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { StudentQuestion, QuizType } from "@/types/quiz";
-import { IconArrowRight } from "@/components/icons";
+import { IconArrowRight, IconCheck, IconClock, IconShieldCheck } from "@/components/icons";
 import { clearDraft, readDraft, writeDraft } from "@/lib/draftRecovery";
 
 export interface StudentQuizAnswerInput {
@@ -278,107 +278,131 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
 
   if (!question) {
     return (
-      <div className="p-8 text-center text-stone-600 text-sm font-medium">
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-8 text-center text-sm font-medium text-[var(--text-secondary)]">
         No questions are available in this assessment.
       </div>
     );
   }
 
   return (
-    <div className="view-transition space-y-9">
-      {questionTimeLimitSeconds && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950" role="status">
-          <p className="font-bold">
-            Timed assessment: each time this page becomes hidden, {TAB_SWITCH_PENALTY_PERCENTAGE_POINTS} percentage points will be deducted from your score.
-          </p>
-          <p className="mt-1 text-amber-900">
-            {tabSwitchEvents.length > 0
-              ? `${tabSwitchEvents.length} event${tabSwitchEvents.length === 1 ? "" : "s"} detected so far.`
-              : "Browser visibility changes can also be caused by system interruptions."}
-          </p>
+    <div className="view-transition space-y-6">
+      {/* Sticky Runner Status Bar: Progress, Autosave, Tab-Switch & Countdown */}
+      <div className="sticky top-16 z-20 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]/95 p-4 backdrop-blur-sm space-y-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <span className="font-mono tabular-nums">
+              Question {currentIndex + 1} / {questions.length}
+            </span>
+            <span className="rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-2.5 py-0.5 text-xs font-medium text-[var(--brand-pine-hover)]">
+              {question.section_name || itemQuizType}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+              <IconCheck size={14} className="text-[var(--brand-pine)]" />
+              <span>Answers saved</span>
+            </span>
+
+            {questionTimeLimitSeconds && remainingMs !== null && (
+              <div
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums transition-colors duration-150 ${
+                  isTimedOut
+                    ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                    : remainingMs <= 10000
+                    ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]"
+                    : "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                }`}
+              >
+                <IconClock size={14} />
+                <span>{formatTimer(remainingMs)}</span>
+              </div>
+            )}
+          </div>
         </div>
-      )}
+
+        {/* Linear Progress Bar */}
+        <div className="flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div
+              className="h-full rounded-full bg-[var(--brand-pine)] transition-[width] duration-200 ease-out"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="font-mono text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+            {Math.round(progressPercent)}%
+          </span>
+        </div>
+
+        {/* Compact Tab-Switch Monitoring Status */}
+        {questionTimeLimitSeconds && (
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+              tabSwitchEvents.length > 0
+                ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                : "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]"
+            }`}
+            role="status"
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <IconShieldCheck size={14} className="shrink-0" />
+              <span>
+                Tab-switch monitoring active (−{TAB_SWITCH_PENALTY_PERCENTAGE_POINTS}% per hidden event)
+              </span>
+            </span>
+            <span className="font-mono font-semibold tabular-nums">
+              {tabSwitchEvents.length} {tabSwitchEvents.length === 1 ? "switch" : "switches"} logged
+            </span>
+          </div>
+        )}
+      </div>
+
       {showRestoredDraft && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-cvsu-green/30 bg-cvsu-light px-4 py-3 text-xs font-semibold text-cvsu-green" role="status">
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 py-3 text-xs font-medium text-[var(--brand-pine-hover)]"
+          role="status"
+        >
           <span>Your previous session was restored.</span>
-          <button type="button" onClick={() => setShowRestoredDraft(false)} className="font-bold underline">
+          <button
+            type="button"
+            onClick={() => setShowRestoredDraft(false)}
+            className="min-h-[36px] px-2 font-semibold underline cursor-pointer"
+          >
             Dismiss
           </button>
         </div>
       )}
-      {/* Per-Question Timer */}
-      {questionTimeLimitSeconds && remainingMs !== null && (
-        <div className={`rounded-2xl border px-4 py-3 font-mono font-bold text-sm transition-colors ${
-          isTimedOut
-            ? "border-red-300 bg-red-50 text-red-700"
-            : remainingMs <= 10000
-            ? "border-amber-300 bg-amber-50 text-amber-800"
-            : "border-stone-200 bg-white text-stone-700"
-        }`}>
-          <span className="text-xs font-bold text-stone-500">Question Timer · {questionTimeLimitSeconds}s per question</span>
-          <div className="text-xl">{formatTimer(remainingMs)}</div>
-        </div>
-      )}
 
-      {/* Header & Linear Progress */}
-      <div className="space-y-3.5 pb-5 border-b border-stone-200">
-        <div className="flex justify-between items-center text-sm font-semibold text-stone-600">
-          <div className="flex items-center gap-2.5">
-            <span>Question {currentIndex + 1} of {questions.length}</span>
-            <span className="text-xs px-2.5 py-1 rounded-md bg-cvsu-light text-cvsu-green border border-cvsu-green/30 font-medium">
-              {question.section_name || itemQuizType}
-            </span>
-          </div>
-          <span className="text-xs font-medium text-stone-500">
-            {Math.round(progressPercent)}% done
-          </span>
-        </div>
-        
-        {/* Animated Linear Progress Bar */}
-        <div className="w-full bg-stone-200 rounded-full h-2.5 overflow-hidden">
-          <div
-            className="bg-cvsu-green h-full rounded-full transition-all duration-300 ease-out"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Dynamic Animated Question Slide Container */}
-      <div key={currentIndex} className="question-transition space-y-6">
-        
-        {/* Question Prompt */}
-        <div className="py-2">
-          {question.section_name && (
-            <p className="text-xs font-bold uppercase tracking-wider text-cvsu-green mb-1">
-              {question.section_name}
-            </p>
-          )}
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#1C1C1C] leading-relaxed tracking-tight max-w-3xl">
+      {/* Question Card */}
+      <div key={currentIndex} className="question-transition rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-6">
+        <div>
+          <h2 className="max-w-3xl text-lg font-semibold leading-relaxed tracking-[-0.01em] text-[var(--text-primary)] sm:text-xl">
             {question.question}
           </h2>
         </div>
 
-        {/* Multiple Choice / True or False Options */}
+        {/* Multiple Choice / True or False Options (48px+ touch target) */}
         {!isTextInput && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {question.options.map((option, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => processAnswer(option)}
                 disabled={isAnswerLocked}
-                className="w-full text-left p-5 rounded-xl border border-stone-200 bg-white hover:border-cvsu-green hover:bg-cvsu-light/50 text-[#1C1C1C] hover:text-cvsu-green transition-all duration-150 text-sm sm:text-base flex items-center justify-between gap-4 shadow-xs hover:shadow-md group btn-tactile disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
+                className="group flex min-h-[48px] w-full items-center justify-between gap-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 text-left text-sm font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--brand-pine)] hover:bg-[var(--brand-pine-tint)]/50 disabled:pointer-events-none disabled:opacity-60 sm:text-base cursor-pointer"
               >
                 <div className="flex items-center gap-3.5">
-                  <span className="w-8 h-8 rounded-md font-semibold text-sm flex items-center justify-center shrink-0 bg-[#F7F7F2] group-hover:bg-cvsu-green group-hover:text-white text-stone-700 transition-colors border border-stone-200 group-hover:border-cvsu-green">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] font-mono text-xs font-semibold text-[var(--text-secondary)] transition-colors duration-150 group-hover:border-[var(--brand-pine)] group-hover:bg-[var(--brand-pine)] group-hover:text-white tabular-nums">
                     {String.fromCharCode(65 + idx)}
                   </span>
-                  <span className="font-medium group-hover:font-semibold transition-all">{option}</span>
+                  <span className="leading-snug">{option}</span>
                 </div>
 
-                <div className="w-7 h-7 rounded-xl flex items-center justify-center text-stone-300 group-hover:text-cvsu-green transition-colors">
-                  <IconArrowRight size={16} className="group-hover:translate-x-1 transition-transform duration-150" />
-                </div>
+                <IconArrowRight
+                  size={16}
+                  className="shrink-0 text-[var(--text-secondary)]/50 transition-colors duration-150 group-hover:text-[var(--brand-pine)]"
+                />
               </button>
             ))}
           </div>
@@ -392,8 +416,8 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
                 ref={(el) => {
                   answerInputRef.current = el;
                 }}
-                placeholder="Provide a comprehensive academic explanation based on course concepts..."
-                className="w-full p-5 bg-white border border-stone-300 rounded-2xl text-sm text-[#1C1C1C] placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-cvsu-green/10 focus:border-cvsu-green min-h-[150px] resize-y shadow-xs leading-relaxed"
+                placeholder="Write a clear academic response based on course concepts..."
+                className="min-h-[150px] w-full resize-y rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--brand-pine)] focus:outline-none"
                 value={textInput}
                 onChange={(e) => {
                   textInputRef.current = e.target.value;
@@ -407,8 +431,8 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
                   answerInputRef.current = el;
                 }}
                 type="text"
-                placeholder="Type your answer term..."
-                className="w-full px-5 py-4 bg-white border border-stone-300 rounded-2xl text-sm text-[#1C1C1C] placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-cvsu-green/10 focus:border-cvsu-green shadow-xs"
+                placeholder="Type your answer..."
+                className="min-h-[48px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:border-[var(--brand-pine)] focus:outline-none"
                 value={textInput}
                 onChange={(e) => {
                   textInputRef.current = e.target.value;
@@ -427,17 +451,19 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
               type="button"
               onClick={() => textInput.trim() && processAnswer(textInput.trim())}
               disabled={!textInput.trim() || isAnswerLocked}
-              className="w-full bg-cvsu-green hover:bg-cvsu-dark text-white font-extrabold py-4 px-8 rounded-full text-sm sm:text-base transition-all shadow-lg hover:shadow-xl btn-tactile hover:-translate-y-0.5 disabled:opacity-50 flex items-center justify-center gap-2.5 cursor-pointer border border-cvsu-vibrant/30"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-lg bg-[var(--brand-pine)] px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Submitting to Server for Evaluation...</span>
+                  <div className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  <span>Submitting for evaluation...</span>
                 </>
               ) : (
                 <>
-                  <span>Submit & Next Question</span>
-                  <IconArrowRight size={16} className="text-cvsu-vibrant" />
+                  <span>
+                    {currentIndex + 1 < questions.length ? "Save & Next Question" : "Submit Assessment"}
+                  </span>
+                  <IconArrowRight size={16} />
                 </>
               )}
             </button>
@@ -446,9 +472,26 @@ export default function QuizPlayer({ quizId, studentEmail, questions, quizType, 
 
         {/* Keyboard Hint Footer */}
         {!isTextInput && (
-          <div className="pt-2 flex justify-between items-center text-[11px] text-stone-400 font-medium">
-            <span>Tip: Press <kbd className="px-2 py-0.5 bg-[#F7F7F2] border border-stone-200 rounded-md font-mono text-stone-700">A</kbd> - <kbd className="px-2 py-0.5 bg-[#F7F7F2] border border-stone-200 rounded-md font-mono text-stone-700">D</kbd> or <kbd className="px-2 py-0.5 bg-[#F7F7F2] border border-stone-200 rounded-md font-mono text-stone-700">1</kbd> - <kbd className="px-2 py-0.5 bg-[#F7F7F2] border border-stone-200 rounded-md font-mono text-stone-700">4</kbd></span>
-            <span className="text-cvsu-green font-bold font-mono">Instant Fast Advance</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3 text-xs text-[var(--text-secondary)]">
+            <span>
+              Shortcuts: press{" "}
+              <kbd className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                A
+              </kbd>
+              –
+              <kbd className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                D
+              </kbd>{" "}
+              or{" "}
+              <kbd className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                1
+              </kbd>
+              –
+              <kbd className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                4
+              </kbd>
+            </span>
+            <span className="text-[var(--text-secondary)]">Selecting an option advances automatically</span>
           </div>
         )}
       </div>

@@ -94,33 +94,35 @@ export default function ClassesPage() {
   };
 
   return (
-    <div className="view-transition space-y-8">
-      <div className="flex items-end justify-between border-b border-stone-200 pb-6">
+    <div className="view-transition space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-default)] pb-5">
         <div>
-          <p className="text-sm font-semibold text-cvsu-green">Faculty Studio</p>
-          <h2 className="mt-2 font-syne text-2xl tracking-tight text-[#1C1C1C]">Classes</h2>
-          <p className="mt-1 text-xs text-stone-500">
-            View the classes and sections currently handled by you.
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
+            Classes
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Manage your sections and share invite codes with students.
           </p>
         </div>
         <button
           type="button"
           onClick={() => refetch()}
           disabled={isLoading}
-          className="flex items-center gap-1.5 rounded-full border border-stone-300 bg-[#F7F7F2] px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer"
         >
-          <IconRefresh size={13} className={isLoading ? "animate-spin" : ""} /> Refresh
+          <IconRefresh size={14} className={isLoading ? "animate-spin" : ""} />
+          <span>Refresh</span>
         </button>
       </div>
 
-      <section className="rounded-3xl border border-cvsu-green/20 bg-cvsu-light/40 p-5">
-        <h3 className="font-syne text-base text-[#1C1C1C]">Class access codes</h3>
-        <p className="mt-1 text-xs text-stone-600">
-          Create a class once, then share its code. Students who join later inherit its existing assigned assessments.
+      <section className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">Create a Class Section</h3>
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          Create a class once and share its invite code. Students who join later inherit existing assigned assessments.
         </p>
         {showDraftNotice && (
           <div
-            className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-cvsu-green/30 bg-white px-3 py-2 text-xs font-semibold text-cvsu-green"
+            className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-3.5 py-2.5 text-xs font-medium text-[var(--brand-pine-hover)]"
             role="status"
           >
             <span>Your unfinished class setup was restored.</span>
@@ -133,58 +135,58 @@ export default function ClassesPage() {
                 setClassSection("");
                 setShowDraftNotice(false);
               }}
-              className="font-bold underline"
+              className="font-semibold underline cursor-pointer"
             >
               Discard draft
             </button>
           </div>
         )}
-        <div className="mt-4 grid gap-2 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
           <input
             value={className}
             onChange={(event) => setClassName(event.target.value)}
             placeholder="Class name"
-            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs text-[#1C1C1C]"
+            className="min-h-[44px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)]"
           />
           <input
             value={courseCode}
             onChange={(event) => setCourseCode(event.target.value)}
             placeholder="Course code"
-            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs text-[#1C1C1C]"
+            className="min-h-[44px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)]"
           />
           <input
             value={classSection}
             onChange={(event) => setClassSection(event.target.value)}
             placeholder="Section"
-            className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs text-[#1C1C1C]"
+            className="min-h-[44px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)]"
           />
           <button
             type="button"
             onClick={handleCreateClass}
             disabled={creatingClass}
-            className="rounded-xl bg-cvsu-green px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--brand-pine)] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] disabled:opacity-50 cursor-pointer"
           >
-            {creatingClass ? "Creating..." : "Create class"}
+            {creatingClass ? "Creating..." : "Create Class"}
           </button>
         </div>
         {classError && (
-          <p className="mt-2 text-xs font-semibold text-red-700" role="alert">
+          <p className="mt-2 text-xs font-semibold text-[var(--status-danger-text)]" role="alert">
             {classError}
           </p>
         )}
       </section>
 
-      <div className="flex items-center gap-2 border-b border-stone-200">
+      <div className="flex items-center gap-2 border-b border-[var(--border-default)]">
         {(["active", "archived"] as const).map((filter) => (
           <button
             key={filter}
             type="button"
             onClick={() => setClassFilter(filter)}
             aria-pressed={classFilter === filter}
-            className={`border-b-2 px-4 py-2 text-xs font-bold capitalize transition ${
+            className={`min-h-[44px] border-b-2 px-4 text-xs font-semibold capitalize transition-colors duration-150 cursor-pointer ${
               classFilter === filter
-                ? "border-cvsu-green text-cvsu-green"
-                : "border-transparent text-stone-500 hover:text-stone-800"
+                ? "border-[var(--brand-pine)] text-[var(--brand-pine-hover)]"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             {filter}
@@ -192,22 +194,22 @@ export default function ClassesPage() {
         ))}
       </div>
       {actionError && (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700" role="alert">
+        <p className="rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs font-semibold text-[var(--status-danger-text)]" role="alert">
           {actionError}
         </p>
       )}
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2].map((item) => (
-            <div key={item} className="skeleton h-24 rounded-3xl" />
+            <div key={item} className="skeleton h-24 rounded-xl" />
           ))}
         </div>
       ) : visibleClassrooms.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-stone-300 p-10 text-center text-xs text-stone-500">
+        <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)]">
           {classFilter === "archived"
             ? "No archived classes."
             : classrooms.length === 0
-              ? "No classes yet. Create one above to generate a class access code."
+              ? "No classes yet. Create one above to generate a class invite code."
               : "No active classes."}
         </div>
       ) : (
@@ -215,25 +217,27 @@ export default function ClassesPage() {
           {visibleClassrooms.map((classroom) => (
             <div
               key={classroom.id}
-              className="rounded-3xl border border-stone-200 bg-white p-5 shadow-xs"
+              className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-base font-bold text-[#1C1C1C]">{classroom.name}</h3>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                  classroom.is_archived
-                    ? "bg-stone-100 text-stone-600"
-                    : "bg-cvsu-light text-cvsu-green"
-                }`}>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{classroom.name}</h3>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    classroom.is_archived
+                      ? "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                      : "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  }`}
+                >
                   {classroom.is_archived ? "Archived" : "Active"}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-stone-500">
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {classroom.course_code || "No course code"}
                 {classroom.class_section ? ` · Section ${classroom.class_section}` : ""}
               </p>
-              <div className="mt-4 flex items-center justify-between rounded-2xl bg-cvsu-light px-4 py-3">
-                <span className="text-xs font-semibold text-cvsu-green">Invite code</span>
-                <span className="font-mono text-sm font-bold tracking-widest text-cvsu-dark">
+              <div className="mt-4 flex items-center justify-between rounded-lg border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 py-3">
+                <span className="text-xs font-medium text-[var(--brand-pine-hover)]">Invite code</span>
+                <span className="font-mono text-sm font-semibold tracking-wider text-[var(--brand-pine-hover)] tabular-nums">
                   {classroom.invite_code}
                 </span>
               </div>
@@ -243,7 +247,7 @@ export default function ClassesPage() {
                     type="button"
                     onClick={() => void handleSetArchived(classroom, false)}
                     disabled={archivePendingId !== null}
-                    className="rounded-full border border-cvsu-green/40 bg-cvsu-light px-4 py-2 text-xs font-bold text-cvsu-green hover:bg-cvsu-green hover:text-white disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 text-xs font-semibold text-[var(--brand-pine-hover)] transition-colors duration-150 hover:bg-[var(--brand-pine)] hover:text-white disabled:opacity-50 cursor-pointer"
                   >
                     {archivePendingId === classroom.id ? "Restoring..." : "Unarchive / Restore"}
                   </button>
@@ -252,7 +256,7 @@ export default function ClassesPage() {
                     type="button"
                     onClick={() => setArchiveTarget(classroom)}
                     disabled={archivePendingId !== null}
-                    className="rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:border-amber-500 hover:text-amber-800 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--status-warning-border)] hover:bg-[var(--status-warning-bg)] hover:text-[var(--status-warning-text)] disabled:opacity-50 cursor-pointer"
                   >
                     Archive
                   </button>

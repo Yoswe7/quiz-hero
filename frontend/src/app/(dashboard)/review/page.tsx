@@ -20,31 +20,31 @@ const RATING_OPTIONS = [
     label: "Again",
     quality: 1,
     className:
-      "border-rose-200 bg-rose-50/90 text-rose-950 hover:border-rose-400 hover:bg-rose-100",
-    badgeClass: "bg-rose-100 text-rose-800",
+      "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] hover:opacity-90",
+    badgeClass: "bg-[var(--bg-surface)] text-[var(--status-danger-text)] border border-[var(--status-danger-border)]",
   },
   {
     key: "2",
     label: "Hard",
     quality: 2,
     className:
-      "border-amber-200 bg-amber-50/90 text-amber-950 hover:border-amber-400 hover:bg-amber-100",
-    badgeClass: "bg-amber-100 text-amber-800",
+      "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] hover:opacity-90",
+    badgeClass: "bg-[var(--bg-surface)] text-[var(--status-warning-text)] border border-[var(--status-warning-border)]",
   },
   {
     key: "3",
     label: "Good",
     quality: 4,
     className:
-      "border-[#dce8dd] bg-[#eef5e9] text-[#163A24] hover:border-[#5b7f2c] hover:bg-[#dce8dd]/70",
-    badgeClass: "bg-white text-[#5b7f2c]",
+      "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)] hover:opacity-90",
+    badgeClass: "bg-[var(--bg-surface)] text-[var(--brand-pine-hover)] border border-[var(--status-success-border)]",
   },
   {
     key: "4",
     label: "Easy",
     quality: 5,
     className:
-      "border-[#163A24] bg-[#163A24] text-white hover:bg-[#5b7f2c] hover:border-[#5b7f2c]",
+      "border-[var(--brand-pine)] bg-[var(--brand-pine)] text-white hover:bg-[var(--brand-pine-hover)]",
     badgeClass: "bg-white/15 text-white",
   },
 ] as const;
@@ -266,8 +266,8 @@ export default function ReviewPage() {
   if (!isLoaded || !user) return null;
   if (loading) {
     return (
-      <div className="rounded-3xl border border-[#dce8dd] bg-white p-12 text-center shadow-2xs">
-        <p className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-12 text-center">
+        <p className="text-xs font-medium text-[var(--text-secondary)]">
           Loading flashcards...
         </p>
       </div>
@@ -275,8 +275,8 @@ export default function ReviewPage() {
   }
   if (error && activeItems.length === 0) {
     return (
-      <div className="rounded-3xl border border-[#dce8dd] bg-white p-12 text-center shadow-2xs">
-        <p className="text-sm font-semibold text-rose-700">{error}</p>
+      <div className="rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-8 text-center">
+        <p className="text-sm font-semibold text-[var(--status-danger-text)]">{error}</p>
       </div>
     );
   }
@@ -285,28 +285,25 @@ export default function ReviewPage() {
   const progressPercent = totalCount > 0 ? Math.round(((index + 1) / totalCount) * 100) : 0;
 
   return (
-    <div className="space-y-8">
-      {/* Breadcrumb + Header Matching Gradebook */}
-      <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Breadcrumb + Header */}
+      <div className="space-y-3">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 transition hover:text-[#163A24]"
+          className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)]"
         >
           <span aria-hidden="true">&larr;</span>
           <span>Return to Dashboard</span>
         </Link>
 
-        <div className="flex flex-col gap-4 border-b border-[#dce8dd] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-[var(--border-default)] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
-              SPACED REPETITION &bull; FLASHCARD MODE
-            </p>
-            <h1 className="mt-1.5 font-syne text-2xl font-bold tracking-tight text-[#163A24] sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-[28px]">
               {mode === "due" ? "Due Reviews" : "Practice Deck"}
             </h1>
-            <p className="mt-1 text-sm text-stone-600">
-              Active recall queue for{" "}
-              <span className="font-mono text-xs font-medium text-[#163A24]">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              SM-2 spaced repetition queue for{" "}
+              <span className="font-mono text-xs font-medium text-[var(--text-primary)]">
                 {user.email}
               </span>
             </p>
@@ -316,7 +313,7 @@ export default function ReviewPage() {
             <button
               type="button"
               onClick={() => setLessonModalOpen(true)}
-              className="rounded-xl border border-[#dce8dd] bg-white px-4 py-2.5 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
               + From Lesson
             </button>
@@ -324,17 +321,17 @@ export default function ReviewPage() {
             <div
               role="tablist"
               aria-label="Flashcard study mode"
-              className="inline-flex rounded-xl border border-[#dce8dd] bg-white p-1"
+              className="inline-flex rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === "due"}
                 onClick={() => handleModeSwitch("due")}
-                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold tabular-nums transition-colors duration-150 cursor-pointer ${
                   mode === "due"
-                    ? "bg-[#163A24] text-white"
-                    : "text-stone-600 hover:text-[#163A24]"
+                    ? "bg-[var(--bg-surface)] text-[var(--brand-pine-hover)] shadow-2xs"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Due Reviews ({dueItems.length})
@@ -344,10 +341,10 @@ export default function ReviewPage() {
                 role="tab"
                 aria-selected={mode === "practice"}
                 onClick={() => handleModeSwitch("practice")}
-                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold tabular-nums transition-colors duration-150 cursor-pointer ${
                   mode === "practice"
-                    ? "bg-[#163A24] text-white"
-                    : "text-stone-600 hover:text-[#163A24]"
+                    ? "bg-[var(--bg-surface)] text-[var(--brand-pine-hover)] shadow-2xs"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Practice Deck ({practiceItems.length})
@@ -357,54 +354,54 @@ export default function ReviewPage() {
         </div>
       </div>
 
-      {/* 4 Metric Cards Matching Gradebook KPI Row */}
+      {/* 4 Metric Cards */}
       {progress && (
         <section aria-label="Review metrics" className="space-y-3">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
-                DUE NOW
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3.5">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Due Now</p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-[var(--brand-pine)] tabular-nums">
+                {dueItems.length}
               </p>
-              <p className="mt-2 font-syne text-3xl font-bold text-[#5b7f2c]">
-                {progress.srs.due_reviews}
-              </p>
-              <p className="mt-1 text-xs text-stone-500">Cards scheduled for recall</p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">Ready for recall</p>
             </div>
 
-            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
-                REVIEWED
-              </p>
-              <p className="mt-2 font-syne text-3xl font-bold text-[#163A24]">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3.5">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Reviewed</p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {progress.srs.reviewed_items}
               </p>
-              <p className="mt-1 text-xs text-stone-500">Items studied so far</p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">Items studied</p>
             </div>
 
-            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
-                RETENTION
-              </p>
-              <p className="mt-2 font-syne text-3xl font-bold text-[#5b7f2c]">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3.5">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Retention</p>
+              <p
+                className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
+                  progress.srs.retention_percentage >= 75
+                    ? "text-[var(--brand-pine)]"
+                    : progress.srs.retention_percentage >= 50
+                      ? "text-[var(--status-warning-text)]"
+                      : "text-[var(--status-danger-text)]"
+                }`}
+              >
                 {progress.srs.retention_percentage}%
               </p>
-              <p className="mt-1 text-xs text-stone-500">Mastered recall rate</p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">Mastered recall rate</p>
             </div>
 
-            <div className="rounded-2xl border border-[#dce8dd] bg-white p-5 shadow-2xs">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
-                STUDY STREAK
-              </p>
-              <p className="mt-2 font-syne text-3xl font-bold text-[#163A24]">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3.5">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Study Streak</p>
+              <p className="mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {progress.summary.study_streak_days}d
               </p>
-              <p className="mt-1 text-xs text-stone-500">Consistent study days</p>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">Consistent days</p>
             </div>
           </div>
 
           {lastScheduled && mode === "due" && (
             <div className="flex justify-end">
-              <span className="rounded-full border border-[#dce8dd] bg-[#eef5e9] px-3 py-1 font-mono text-[11px] font-bold text-[#163A24]">
+              <span className="rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-3 py-1 font-mono text-xs font-medium text-[var(--brand-pine-hover)] tabular-nums">
                 Next review: {new Date(lastScheduled).toLocaleDateString()}
               </span>
             </div>
@@ -416,18 +413,18 @@ export default function ReviewPage() {
       {totalCount > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-mono font-bold text-[#163A24]">
-              CARD {index + 1} OF {totalCount}
+            <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+              Card {index + 1} of {totalCount}
             </span>
-            <span className="font-mono text-[11px] text-stone-500">
+            <span className="font-mono text-[11px] text-[var(--text-secondary)]">
               {mode === "due"
-                ? "SPACE TO FLIP · 1–4 TO RATE"
-                : "SPACE TO FLIP · ←/→ TO NAVIGATE"}
+                ? "Space to flip · 1–4 to rate"
+                : "Space to flip · ←/→ to navigate"}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#eef5e9] border border-[#dce8dd]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)] border border-[var(--border-default)]">
             <div
-              className="h-full rounded-full bg-[#5b7f2c] transition-all duration-300 ease-out"
+              className="h-full rounded-full bg-[var(--brand-pine)] transition-[width] duration-200 ease-out"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -436,25 +433,25 @@ export default function ReviewPage() {
 
       {/* Empty / Session Complete State */}
       {totalCount === 0 ? (
-        <div className="rounded-3xl border border-[#dce8dd] bg-white px-6 py-14 text-center shadow-2xs sm:px-10">
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-6 py-12 text-center sm:px-10">
           <div className="mx-auto max-w-md space-y-3">
-            <span className="inline-flex rounded-full border border-[#dce8dd] bg-[#eef5e9] px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b7f2c]">
+            <span className="inline-flex rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-3 py-1 text-xs font-medium text-[var(--brand-pine-hover)]">
               {mode === "due" ? "Session Complete" : "No Flashcards Yet"}
             </span>
-            <h2 className="font-syne text-2xl font-bold text-[#163A24] sm:text-[28px]">
-              {mode === "due" ? "All caught up!" : "Your practice deck is empty"}
+            <h2 className="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:text-2xl">
+              {mode === "due" ? "All caught up" : "Your practice deck is empty"}
             </h2>
-            <p className="text-sm leading-relaxed text-stone-600">
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {mode === "due"
-                ? "You have reviewed every scheduled card for now. Want to keep sharpening your recall?"
-                : "Complete a quiz assessment or generate cards from a lesson to populate your deck."}
+                ? "You have reviewed every scheduled card for now. Switch to Practice Deck to keep studying."
+                : "Complete an assessment or generate cards from a lesson to populate your deck."}
             </p>
             {mode === "due" && practiceItems.length > 0 && (
-              <div className="pt-3">
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => handleModeSwitch("practice")}
-                  className="rounded-xl bg-[#5b7f2c] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#163A24] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--brand-pine)] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer"
                 >
                   Open Practice Deck ({practiceItems.length})
                 </button>
@@ -464,15 +461,15 @@ export default function ReviewPage() {
         </div>
       ) : (
         <>
-          {/* Tactile 3D Stacked-Deck Flashcard */}
-          <div className="relative pt-1 pb-3">
+          {/* 3D Stacked-Deck Flashcard */}
+          <div className="relative pt-1 pb-2">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-5 top-3 bottom-1 rounded-3xl border border-[#dce8dd]/80 bg-[#eef5e9]/60"
+              className="pointer-events-none absolute inset-x-4 top-2.5 bottom-0.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2.5 top-2 bottom-2 rounded-3xl border border-[#dce8dd] bg-white/90 shadow-2xs"
+              className="pointer-events-none absolute inset-x-2 top-1.5 bottom-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]"
             />
 
             <div
@@ -484,14 +481,14 @@ export default function ReviewPage() {
                 className="grid cursor-pointer select-none"
                 style={{
                   transformStyle: "preserve-3d",
-                  transition: "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  transition: "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
                   transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
                 }}
               >
                 {/* Front Face */}
                 <article
                   aria-hidden={isFlipped}
-                  className={`col-start-1 row-start-1 flex min-h-[300px] flex-col justify-between rounded-3xl border border-[#dce8dd] bg-white p-6 shadow-2xs sm:p-8 ${
+                  className={`col-start-1 row-start-1 flex min-h-[300px] flex-col justify-between rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 sm:p-8 ${
                     isFlipped ? "pointer-events-none" : ""
                   }`}
                   style={{
@@ -500,17 +497,17 @@ export default function ReviewPage() {
                   }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full border border-[#dce8dd] bg-[#eef5e9] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#5b7f2c]">
+                    <span className="rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-3 py-0.5 text-xs font-medium text-[var(--brand-pine-hover)]">
                       {item.topic || "Study Item"}
                     </span>
-                    <span className="rounded-full border border-[#dce8dd] bg-[#F7F7F2] px-3 py-1 font-mono text-[11px] font-semibold text-stone-600">
+                    <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                       Interval: {item.interval_days || 0}d
                     </span>
                   </div>
 
                   <div className="my-7 flex flex-1 items-center justify-center text-center">
-                    <h2 className="max-w-2xl font-syne text-xl font-bold leading-relaxed text-[#163A24] sm:text-2xl">
-                      {item.prompt || item.item_key}
+                    <h2 className="max-w-xl text-xl font-semibold leading-relaxed tracking-[-0.015em] text-[var(--text-primary)] sm:text-2xl">
+                      {item.prompt || "Prompt unavailable for this study item."}
                     </h2>
                   </div>
 
@@ -520,15 +517,15 @@ export default function ReviewPage() {
                         value={recall}
                         onChange={(event) => setRecall(event.target.value)}
                         placeholder="Type what you remember before flipping..."
-                        className="min-h-20 w-full rounded-2xl border border-[#dce8dd] bg-[#F7F7F2] p-3.5 text-sm text-[#163A24] outline-none focus:border-[#5b7f2c] focus:bg-white"
+                        className="min-h-20 w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)] focus:bg-[var(--bg-surface)]"
                         disabled={saving}
                       />
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dce8dd] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-4">
                       <button
                         type="button"
                         onClick={() => setShowRecallInput((prev) => !prev)}
-                        className="rounded-xl border border-[#dce8dd] bg-white px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
                       >
                         {showRecallInput ? "Hide Recall Note" : "Type Recall Note"}
                       </button>
@@ -536,7 +533,7 @@ export default function ReviewPage() {
                       <button
                         type="button"
                         onClick={() => setIsFlipped(true)}
-                        className="rounded-xl bg-[#163A24] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#5b7f2c] cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--brand-pine)] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer"
                       >
                         Show Answer
                       </button>
@@ -547,7 +544,7 @@ export default function ReviewPage() {
                 {/* Back Face */}
                 <article
                   aria-hidden={!isFlipped}
-                  className={`col-start-1 row-start-1 flex min-h-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-[#dce8dd] bg-white shadow-2xs ${
+                  className={`col-start-1 row-start-1 flex min-h-[300px] flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] ${
                     !isFlipped ? "pointer-events-none" : ""
                   }`}
                   style={{
@@ -556,50 +553,50 @@ export default function ReviewPage() {
                     transform: "rotateY(180deg)",
                   }}
                 >
-                  <div className="flex items-center justify-between border-b border-[#dce8dd] bg-[#eef5e9] px-6 py-3.5 sm:px-8">
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#163A24]">
-                      ANSWER KEY
+                  <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--brand-pine-tint)] px-6 py-3.5 sm:px-8">
+                    <span className="text-xs font-semibold text-[var(--brand-pine-hover)]">
+                      Answer Key
                     </span>
-                    <span className="rounded-full border border-[#dce8dd] bg-white px-3 py-0.5 font-mono text-[11px] font-bold text-[#5b7f2c]">
+                    <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                       {item.topic || "Study Item"}
                     </span>
                   </div>
 
                   <div className="flex-1 space-y-4 p-6 sm:p-8">
                     <div className="space-y-1">
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
-                        CORRECT ANSWER
+                      <p className="text-xs font-medium text-[var(--brand-pine)]">
+                        Verified Answer
                       </p>
-                      <p className="font-syne text-lg font-bold leading-relaxed text-[#163A24]">
+                      <p className="text-lg font-semibold leading-relaxed text-[var(--text-primary)]">
                         {item.correct_answer ||
                           "Answer unavailable until quiz submission is verified."}
                       </p>
                     </div>
 
-                    <div className="rounded-2xl border border-[#dce8dd] bg-[#F7F7F2] p-4">
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">
-                        EXPLANATION
+                    <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4">
+                      <p className="text-xs font-medium text-[var(--text-secondary)]">
+                        Explanation
                       </p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-stone-700">
+                      <p className="mt-1 text-sm leading-relaxed text-[var(--text-primary)]">
                         {item.explanation || "No additional explanation provided for this card."}
                       </p>
                     </div>
 
                     {recall.trim().length > 0 && (
-                      <div className="rounded-2xl border border-[#dce8dd] bg-[#eef5e9]/70 p-4">
-                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
-                          YOUR RECALL NOTE
+                      <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)]/70 p-4">
+                        <p className="text-xs font-medium text-[var(--brand-pine-hover)]">
+                          Your Recall Note
                         </p>
-                        <p className="mt-1 text-sm text-[#163A24]">{recall}</p>
+                        <p className="mt-1 text-sm text-[var(--text-primary)]">{recall}</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex justify-end border-t border-[#dce8dd] px-6 py-4 sm:px-8" data-no-flip="true">
+                  <div className="flex justify-end border-t border-[var(--border-default)] px-6 py-4 sm:px-8" data-no-flip="true">
                     <button
                       type="button"
                       onClick={() => setIsFlipped(false)}
-                      className="rounded-xl border border-[#dce8dd] bg-white px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
                     >
                       Show Question
                     </button>
@@ -620,11 +617,11 @@ export default function ReviewPage() {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleReview(option.quality)}
-                      className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition disabled:opacity-50 cursor-pointer ${option.className}`}
+                      className={`flex min-h-[48px] items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors duration-150 disabled:opacity-50 cursor-pointer ${option.className}`}
                     >
-                      <span className="text-sm font-bold">{option.label}</span>
+                      <span className="text-sm font-semibold">{option.label}</span>
                       <span
-                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${option.badgeClass}`}
+                        className={`rounded px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${option.badgeClass}`}
                       >
                         {option.key}
                       </span>
@@ -632,39 +629,39 @@ export default function ReviewPage() {
                   ))}
                 </div>
               ) : (
-                <p className="py-3 text-center text-xs font-medium text-stone-500">
+                <p className="py-3 text-center text-xs font-medium text-[var(--text-secondary)]">
                   Flip the card to reveal the answer and rate your recall.
                 </p>
               )}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce8dd] bg-white p-3 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
               <button
                 type="button"
                 onClick={() => handlePracticeStep(-1)}
-                className="rounded-xl border border-[#dce8dd] bg-[#F7F7F2] px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--border-default)]/50 cursor-pointer"
               >
                 Previous
               </button>
               <button
                 type="button"
                 onClick={() => setIsFlipped((prev) => !prev)}
-                className="rounded-xl bg-[#163A24] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#5b7f2c] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--brand-pine)] px-5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer"
               >
-                Flip
+                Flip Card
               </button>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleShufflePractice}
-                  className="rounded-xl border border-[#dce8dd] bg-[#F7F7F2] px-3.5 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--border-default)]/50 cursor-pointer"
                 >
                   Shuffle
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePracticeStep(1)}
-                  className="rounded-xl border border-[#dce8dd] bg-[#F7F7F2] px-4 py-2 text-xs font-bold text-[#163A24] transition hover:bg-[#eef5e9] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--border-default)]/50 cursor-pointer"
                 >
                   Next
                 </button>
@@ -673,32 +670,68 @@ export default function ReviewPage() {
           )}
 
           {error && (
-            <p className="text-center text-sm font-semibold text-rose-700">{error}</p>
+            <p className="text-center text-sm font-semibold text-[var(--status-danger-text)]">{error}</p>
           )}
         </>
       )}
 
-      {/* Topic Progress Card Matching Gradebook */}
+      {/* Topic Progress Card */}
       {progress && progress.topics.length > 0 && (
-        <section className="rounded-3xl border border-[#dce8dd] bg-white p-6 shadow-2xs">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
-            MASTERY BREAKDOWN
-          </p>
-          <h2 className="mt-1 font-syne text-lg font-bold text-[#163A24]">
-            Topic Progress
-          </h2>
-          <div className="mt-4 divide-y divide-[#dce8dd]">
-            {progress.topics.slice(0, 5).map((topic) => (
-              <div
-                key={topic.topic}
-                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0 text-sm"
-              >
-                <span className="truncate font-semibold text-[#163A24]">{topic.topic}</span>
-                <span className="shrink-0 font-mono text-xs font-medium text-[#5b7f2c]">
-                  {topic.average_percentage}% &middot; {topic.mastery}
-                </span>
-              </div>
-            ))}
+        <section className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Topic Mastery
+            </h2>
+            <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+              {progress.topics.length} {progress.topics.length === 1 ? "topic" : "topics"}
+            </span>
+          </div>
+          <div className="mt-4 divide-y divide-[var(--border-default)]">
+            {progress.topics.slice(0, 5).map((topic) => {
+              const pct = Math.max(0, Math.min(100, Math.round(topic.average_percentage)));
+              const tone =
+                pct >= 75
+                  ? {
+                      bar: "bg-[var(--brand-pine)]",
+                      badge:
+                        "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]",
+                    }
+                  : pct >= 50
+                    ? {
+                        bar: "bg-[var(--brand-gold)]",
+                        badge:
+                          "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]",
+                      }
+                    : {
+                        bar: "bg-[var(--status-danger-text)]",
+                        badge:
+                          "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]",
+                      };
+
+              return (
+                <div
+                  key={topic.topic}
+                  className="space-y-2 py-3.5 first:pt-0 last:pb-0"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-medium text-[var(--text-primary)]">
+                      {topic.topic}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums ${tone.badge}`}
+                    >
+                      {pct}% &middot; {topic.mastery}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-200 ${tone.bar}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

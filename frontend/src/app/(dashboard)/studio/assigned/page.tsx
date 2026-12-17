@@ -16,12 +16,11 @@ export default function AssignedAssessmentsPage() {
   if (!isLoaded || !user || user.role?.toLowerCase() !== "teacher") return null;
 
   return (
-    <div className="view-transition space-y-8">
-      <div className="flex flex-col gap-4 border-b border-stone-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="view-transition space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-default)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-cvsu-green">Faculty assignment tracking</p>
-          <h2 className="mt-2 font-syne text-2xl tracking-tight text-[#1C1C1C]">Assigned Assessments</h2>
-          <p className="mt-1 text-xs text-stone-500">
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">Assigned Assessments</h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Students listed here have been assigned an assessment but have not completed it yet.
           </p>
         </div>
@@ -29,35 +28,35 @@ export default function AssignedAssessmentsPage() {
           type="button"
           onClick={() => refetch()}
           disabled={isLoading}
-          className="flex items-center justify-center gap-1.5 self-start rounded-full border border-stone-300 bg-[#F7F7F2] px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 sm:self-auto"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 self-start rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] sm:self-auto cursor-pointer"
         >
           <IconRefresh size={13} className={isLoading ? "animate-spin" : ""} />
-          Refresh
+          <span>Refresh</span>
         </button>
       </div>
 
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((item) => (
-            <div key={item} className="skeleton h-28 w-full rounded-3xl" />
+            <div key={item} className="skeleton h-28 w-full rounded-xl" />
           ))}
         </div>
       ) : assessments.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-stone-300 bg-[#F7F7F2]/60 p-10 text-center text-xs text-stone-500">
+        <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)]">
           No students are currently waiting on an assigned assessment.
         </div>
       ) : (
-        <div className="divide-y divide-stone-200 overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-xs">
+        <div className="divide-y divide-[var(--border-default)] overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
           {assessments.map((assessment) => (
             <section key={assessment.id} className="p-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-[#1C1C1C]">{assessment.topic}</h3>
-                  <p className="mt-1 text-xs text-stone-500">
-                    {assessment.quiz_type} · {assessment.question_count} questions
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">{assessment.topic}</h3>
+                  <p className="mt-1 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+                    {assessment.quiz_type} &middot; {assessment.question_count} questions
                   </p>
                 </div>
-                <span className="self-start rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-700">
+                <span className="self-start rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--status-warning-text)] tabular-nums">
                   {assessment.pending_student_emails.length} pending
                 </span>
               </div>
@@ -65,7 +64,7 @@ export default function AssignedAssessmentsPage() {
                 {assessment.pending_student_emails.map((email) => (
                   <span
                     key={email}
-                    className="rounded-full border border-stone-200 bg-[#F7F7F2] px-3 py-1.5 font-mono text-xs text-stone-700"
+                    className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
                   >
                     {email}
                   </span>

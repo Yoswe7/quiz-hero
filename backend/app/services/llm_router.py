@@ -18,7 +18,14 @@ from google.genai import types
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
-from app.core.config import GONKARO_MODELS, NVIDIA_MODELS, settings
+from app.core.config import (
+    CEREBRAS_MODELS,
+    CLOUDFLARE_MODELS,
+    GONKARO_MODELS,
+    NVIDIA_MODELS,
+    TOKENROUTER_MODELS,
+    settings,
+)
 
 logger = logging.getLogger("quiz_hero.llm")
 logger.setLevel(logging.INFO)
@@ -46,6 +53,10 @@ def _timeout_for(provider: str, task: str, generation_mode: str = "fast") -> flo
         return {"generation": 45.0, "grading": 45.0, "chat": 30.0}.get(task, GEN_TIMEOUT)
     if provider == "gonkaro":
         return {"generation": 65.0, "grading": 45.0, "chat": 30.0}.get(task, GEN_TIMEOUT)
+    if provider == "tokenrouter":
+        return {"generation": 40.0, "grading": 25.0, "chat": 20.0}.get(task, GEN_TIMEOUT)
+    if provider == "cloudflare":
+        return {"generation": 30.0, "grading": 20.0, "chat": 15.0}.get(task, GEN_TIMEOUT)
     return GEN_TIMEOUT if task == "generation" else (GRADE_TIMEOUT if task == "grading" else CHAT_TIMEOUT)
 PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -439,6 +450,10 @@ async def _call_gemini(
     return schema.model_validate_json(response.text or "")
 
 
+def _cloudflare_token() -> str:
+    return (settings.CLOUDFLARE_API_TOKEN or settings.CLOUDFLARE_API_KEY).strip()
+
+
 def _openai_client(provider: str, timeout: float) -> AsyncOpenAI:
     if provider == "groq":
         base_url, api_key = "https://api.groq.com/openai/v1", settings.GROQ_API_KEY
@@ -446,6 +461,15 @@ def _openai_client(provider: str, timeout: float) -> AsyncOpenAI:
         base_url, api_key = "https://integrate.api.nvidia.com/v1", settings.NVIDIA_API_KEY
     elif provider == "gonkaro":
         base_url, api_key = "https://api.gonkarouter.io/v1", settings.GONKARO_API_KEY
+    elif provider == "cerebras":
+        base_url = settings.CEREBRAS_BASE_URL or "https://api.cerebras.ai/v1"
+        api_key = settings.CEREBRAS_API_KEY
+    elif provider == "tokenrouter":
+        base_url = settings.TOKENROUTER_BASE_URL or "https://api.tokenrouter.com/v1"
+        api_key = settings.TOKENROUTER_API_KEY
+    elif provider == "cloudflare":
+        base_url = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID.strip()}/ai/v1"
+        api_key = _cloudflare_token()
     else:
         base_url, api_key = "https://openrouter.ai/api/v1", settings.OPENROUTER_API_KEY
     return AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=timeout, max_retries=0)
@@ -461,7 +485,19 @@ def _is_strict_model(provider: str, model: str, task: str = "generation") -> boo
         if task == "generation":
             return False
         return model.startswith(("openai/gpt-oss-120b", "openai/gpt-oss-20b"))
+    if provider == "cerebras":
+        if task == "generation":
+            return False
+        return model.startswith("gpt-oss")
     return provider == "openrouter"
+
+
+def _extra_body(provider: str, model: str = "", *, structured: bool = True) -> Optional[dict]:
+    if provider == "cerebras" and model.startswith("gpt-oss"):
+        return {"reasoning_format": "hidden"}
+    if structured and provider == "openrouter":
+        return {"provider": {"require_parameters": True}}
+    return None
 
 
 def _chat_messages(
@@ -510,7 +546,7 @@ async def _call_openai_compatible(
     # generation it added ~850 output tokens and doubled latency (4.2s -> 2.2s).
     reasoning_kwargs = (
         {"reasoning_effort": "low"}
-        if provider == "groq" and model.startswith("openai/gpt-oss")
+        if (provider == "groq" and model.startswith("openai/gpt-oss")) or provider == "cerebras"
         else {}
     )
 
@@ -524,9 +560,7 @@ async def _call_openai_compatible(
             request_messages = _chat_messages(
                 prompt, system_prompt, messages, file_bytes, mime_type, False, instruction
             )
-            extra_body = (
-                {"provider": {"require_parameters": True}} if provider == "openrouter" else None
-            )
+            extra_body = _extra_body(provider, model, structured=True)
             response = await client.chat.completions.create(
                 model=model,
                 messages=request_messages,
@@ -549,9 +583,7 @@ async def _call_openai_compatible(
                     "schema": strict_schema,
                 },
             }
-            extra_body = (
-                {"provider": {"require_parameters": True}} if provider == "openrouter" else None
-            )
+            extra_body = _extra_body(provider, model, structured=True)
             request_messages = _chat_messages(
                 prompt, system_prompt, messages, None, None
             )
@@ -580,9 +612,7 @@ async def _call_openai_compatible(
         request_messages = _chat_messages(
             prompt, system_prompt, messages, None, None, True, instruction
         )
-        extra_body = (
-            {"provider": {"require_parameters": True}} if provider == "openrouter" else None
-        )
+        extra_body = _extra_body(provider, model, structured=True)
         request_kwargs = dict(
             model=model,
             messages=request_messages,
@@ -617,6 +647,7 @@ async def _call_openai_compatible(
         messages=request_messages,
         temperature=0.7,
         max_tokens=max_output_tokens if max_output_tokens is not None else 1024,
+        extra_body=_extra_body(provider, model, structured=False),
         **reasoning_kwargs,
     )
     return (response.choices[0].message.content or "").strip()
@@ -632,15 +663,15 @@ def _route_order(
     # gonkaro is always last: its GLM model works but is much slower than the
     # other providers, so it is a genuine fallback rather than a peer.
     if is_pdf:
-        return ["gemini", "openrouter", "groq", "nvidia", "gonkaro"] if has_pdf_text else ["gemini"]
+        return ["gemini", "openrouter", "groq", "cerebras", "tokenrouter", "cloudflare", "nvidia", "gonkaro"] if has_pdf_text else ["gemini"]
     if is_image:
-        return ["gemini", "nvidia", "openrouter"]
+        return ["gemini", "cerebras", "nvidia", "openrouter"]
     if is_large_text:
-        return ["gemini", "openrouter", "groq", "nvidia", "gonkaro"]
+        return ["gemini", "openrouter", "groq", "cerebras", "tokenrouter", "cloudflare", "nvidia", "gonkaro"]
     # Generation gets an OpenRouter fallback right after Groq: measured
     # `openrouter/free` at 4.7s (5q) and 8.1s (15q), comparable to Groq's
     # own numbers, with independent rate limits.
-    return ["groq", "openrouter", "gemini", "nvidia", "gonkaro"]
+    return ["groq", "cerebras", "tokenrouter", "openrouter", "gemini", "cloudflare", "nvidia", "gonkaro"]
 
 
 async def _attempt_provider(
@@ -803,6 +834,91 @@ async def _attempt_provider(
                 schema=schema,
                 file_bytes=file_bytes if is_image else None,
                 mime_type=mime_type if is_image else None,
+                system_prompt=system_prompt,
+                messages=messages,
+                max_output_tokens=max_output_tokens,
+                timeout=timeout,
+            ),
+            models,
+        )
+
+    if provider == "cerebras":
+        if not settings.CEREBRAS_API_KEY:
+            logger.info("llm_router skip cerebras: CEREBRAS_API_KEY not configured")
+            return None, "cerebras key not configured"
+        if mime_type == PDF_MIME and not pdf_text:
+            return None, "pdf requires native document support"
+        models = CEREBRAS_MODELS["vision"] if is_image else CEREBRAS_MODELS[task]
+        timeout = _effective_timeout(provider)
+        effective_prompt = _prompt_for("cerebras")
+        return (
+            lambda model: _call_openai_compatible(
+                provider,
+                model,
+                task,
+                prompt=effective_prompt if task != "chat" else None,
+                schema=schema,
+                file_bytes=file_bytes if is_image else None,
+                mime_type=mime_type if is_image else None,
+                system_prompt=system_prompt,
+                messages=messages,
+                max_output_tokens=max_output_tokens,
+                timeout=timeout,
+            ),
+            models,
+        )
+
+    if provider == "tokenrouter":
+        if not settings.TOKENROUTER_API_KEY:
+            logger.info("llm_router skip tokenrouter: TOKENROUTER_API_KEY not configured")
+            return None, "tokenrouter key not configured"
+        if is_image:
+            return None, "tokenrouter model does not support image input"
+        if mime_type == PDF_MIME and not pdf_text:
+            return None, "pdf requires native document support"
+        models = TOKENROUTER_MODELS[task]
+        timeout = _effective_timeout(provider)
+        effective_prompt = _prompt_for("tokenrouter")
+        return (
+            lambda model: _call_openai_compatible(
+                provider,
+                model,
+                task,
+                prompt=effective_prompt if task != "chat" else None,
+                schema=schema,
+                file_bytes=None,
+                mime_type=None,
+                system_prompt=system_prompt,
+                messages=messages,
+                max_output_tokens=max_output_tokens,
+                timeout=timeout,
+            ),
+            models,
+        )
+
+    if provider == "cloudflare":
+        if not _cloudflare_token():
+            logger.info("llm_router skip cloudflare: CLOUDFLARE_API_TOKEN/KEY not configured")
+            return None, "cloudflare key not configured"
+        if not settings.CLOUDFLARE_ACCOUNT_ID.strip():
+            logger.info("llm_router skip cloudflare: CLOUDFLARE_ACCOUNT_ID not configured")
+            return None, "cloudflare account id not configured"
+        if is_image:
+            return None, "cloudflare models do not support image input"
+        if mime_type == PDF_MIME and not pdf_text:
+            return None, "pdf requires native document support"
+        models = CLOUDFLARE_MODELS[task]
+        timeout = _effective_timeout(provider)
+        effective_prompt = _prompt_for("cloudflare")
+        return (
+            lambda model: _call_openai_compatible(
+                provider,
+                model,
+                task,
+                prompt=effective_prompt if task != "chat" else None,
+                schema=schema,
+                file_bytes=None,
+                mime_type=None,
                 system_prompt=system_prompt,
                 messages=messages,
                 max_output_tokens=max_output_tokens,

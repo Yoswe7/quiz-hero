@@ -84,31 +84,31 @@ const ASSESSMENT_FORMATS: FormatOption[] = [
     value: "Multiple Choice",
     label: "Multiple Choice",
     description: "4 structured options with a single verified correct answer",
-    icon: <IconList size={18} className="text-cvsu-green group-hover:scale-110 transition-transform duration-200" />,
+    icon: <IconList size={18} />,
   },
   {
     value: "True or False",
     label: "True or False",
     description: "Binary statements testing core conceptual principles",
-    icon: <IconToggle size={18} className="text-cvsu-green group-hover:scale-110 transition-transform duration-200" />,
+    icon: <IconToggle size={18} />,
   },
   {
     value: "Identification",
     label: "Identification",
     description: "Specific term recall evaluated with semantic tolerance",
-    icon: <IconEdit size={18} className="text-cvsu-green group-hover:scale-110 transition-transform duration-200" />,
+    icon: <IconEdit size={18} />,
   },
   {
     value: "Open Ended",
     label: "Open Ended",
     description: "Descriptive responses evaluated for depth and understanding",
-    icon: <IconMessage size={18} className="text-cvsu-green group-hover:scale-110 transition-transform duration-200" />,
+    icon: <IconMessage size={18} />,
   },
   {
     value: "Mixed Assessment",
     label: "Mixed / Custom Sections (Hybrid Exam)",
     description: "Combine multiple choice, identification, and essays in one exam",
-    icon: <IconSparkles size={18} className="text-cvsu-green group-hover:scale-110 transition-transform duration-200" />,
+    icon: <IconSparkles size={18} />,
   },
 ];
 
@@ -845,114 +845,128 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
     );
 
     return (
-      <div className="view-transition space-y-8">
-        <div className="border-b border-stone-200 pb-6">
-          <h2 className="mt-2 font-syne text-2xl tracking-tight text-[#1C1C1C]">
+      <div className="view-transition space-y-6">
+        <div className="border-b border-[var(--border-default)] pb-5">
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
             Published Assessments
           </h2>
-          <p className="mt-1 text-xs text-stone-500">
-            Manage the assessments currently available to your students.
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Manage draft reviews, assignments, retakes, and student access.
           </p>
         </div>
         {assignmentMessage && (
-          <div className="rounded-2xl border border-cvsu-green/30 bg-cvsu-light px-4 py-3 text-xs font-semibold text-cvsu-green" role="status">
+          <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 py-3 text-xs font-semibold text-[var(--brand-pine-hover)]" role="status">
             {assignmentMessage}
           </div>
         )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="font-syne text-sm uppercase tracking-wider text-[#1C1C1C]">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
             Class Assessments ({filteredQuizzes.length}{assessmentSearch.trim() ? ` of ${quizzes.length}` : ""})
           </h3>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label className="relative block">
               <span className="sr-only">Search assessments</span>
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">⌕</span>
               <input
                 type="search"
                 value={assessmentSearch}
                 onChange={(event) => setAssessmentSearch(event.target.value)}
                 placeholder="Search assessments..."
-                className="w-full rounded-full border border-stone-300 bg-white py-2 pl-8 pr-4 text-xs text-[#1C1C1C] outline-none transition focus:border-cvsu-green focus:ring-4 focus:ring-cvsu-green/10 sm:w-64"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--brand-pine)] sm:w-64"
               />
             </label>
             <button
               type="button"
               onClick={() => loadQuizzes()}
               disabled={loadingQuizzes}
-              className="flex items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-[#F7F7F2] px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
               <IconRefresh size={13} className={loadingQuizzes ? "animate-spin" : ""} />
-              Refresh
+              <span>Refresh</span>
             </button>
           </div>
         </div>
         {quizzes.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-stone-300 bg-[#F7F7F2]/60 p-10 text-center text-xs text-stone-500">
+          <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)]">
             No assessments published yet. Use Generate to create your first assessment.
           </div>
         ) : filteredQuizzes.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-stone-300 bg-[#F7F7F2]/60 p-10 text-center text-xs text-stone-500">
-            No assessments match “{assessmentSearch}”.
+          <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)]">
+            No assessments match &ldquo;{assessmentSearch}&rdquo;.
           </div>
         ) : (
-          <div className="divide-y divide-stone-200 overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-xs">
+          <div className="divide-y divide-[var(--border-default)] overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
             {filteredQuizzes.map((quiz) => (
-              <div key={quiz.id} className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#F7F7F2]/60 sm:flex-row sm:items-center">
+              <div key={quiz.id} className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--bg-subtle)]/40 sm:p-5 lg:flex-row lg:items-center">
                 <div className="min-w-0">
-                  <p className="truncate text-base font-bold text-[#1C1C1C]">{quiz.topic}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-cvsu-green/30 bg-cvsu-light px-2.5 py-0.5 text-[11px] font-bold text-cvsu-green">
+                  <p className="truncate text-base font-semibold text-[var(--text-primary)]">{quiz.topic}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--brand-pine-hover)]">
                       {quiz.quiz_type}
                     </span>
-                    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                      quiz.review_status === "published"
-                        ? "border-cvsu-green/30 bg-cvsu-light text-cvsu-green"
-                        : "border-amber-200 bg-amber-50 text-amber-700"
-                    }`}>
-                      {quiz.review_status === "published" ? "Verified & Published" : "Pending Review"}
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                        quiz.review_status === "published"
+                          ? "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                          : "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]"
+                      }`}
+                    >
+                      {quiz.review_status === "published" ? "Published" : "Draft — Pending Review"}
                     </span>
-                    <span className="font-mono text-xs text-stone-500">{quiz.question_count} Questions</span>
-                    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                      quiz.question_time_limit_seconds
-                        ? "border-stone-300 bg-[#F7F7F2] text-stone-600"
-                        : "border-dashed border-stone-200 text-stone-400"
-                    }`}>
-                      {quiz.question_time_limit_seconds ? `${quiz.question_time_limit_seconds}s per question` : "Untimed"}
+                    <span className="font-mono text-[var(--text-secondary)] tabular-nums">
+                      {quiz.question_count} Qs
                     </span>
-                    <span className="font-mono text-xs text-stone-500">
-                      {quiz.assigned_count ?? quiz.assigned_student_emails?.length ?? 0} assigned
+                    <span className="font-mono text-[var(--text-secondary)] tabular-nums">
+                      &bull; {quiz.question_time_limit_seconds ? `${quiz.question_time_limit_seconds}s/q` : "Untimed"}
+                    </span>
+                    <span className="font-mono text-[var(--text-secondary)] tabular-nums">
+                      &bull; {quiz.assigned_count ?? quiz.assigned_student_emails?.length ?? 0} assigned
                     </span>
                     {quiz.due_at && (
-                      <span className="font-mono text-xs font-semibold text-amber-700">
-                        Due: {formatManilaDateTime(quiz.due_at)}
+                      <span className="font-mono font-medium text-[var(--status-warning-text)] tabular-nums">
+                        &bull; Due {formatManilaDateTime(quiz.due_at)}
                       </span>
                     )}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                  <button type="button" onClick={() => { setAssignmentError(""); setAssigningQuiz(quiz); }} className="rounded-full border border-cvsu-green/40 bg-cvsu-light px-4 py-2 text-xs font-bold text-cvsu-green hover:bg-cvsu-green hover:text-white">
-                    Assign student
+                <div className="flex flex-wrap shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setAssignmentError(""); setAssigningQuiz(quiz); }}
+                    className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
+                    Assign
                   </button>
-                  <button type="button" onClick={() => setEditingQuiz({ id: quiz.id, topic: quiz.topic })} className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50">
+                  <button
+                    type="button"
+                    onClick={() => setEditingQuiz({ id: quiz.id, topic: quiz.topic })}
+                    className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  >
                     Edit
                   </button>
-                  <button type="button" onClick={() => router.push(`/quiz/${quiz.id}?preview=teacher`)} className="rounded-full border border-cvsu-green bg-cvsu-green px-4 py-2 text-xs font-bold text-white hover:bg-cvsu-dark">
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/quiz/${quiz.id}?preview=teacher`)}
+                    className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--brand-pine)] px-3.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer"
+                  >
                     {quiz.review_status === "published" ? "Preview" : "Review"}
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleQuizRetakes(quiz.id, Boolean(quiz.allow_retakes))}
-                    className={`rounded-full border border-cvsu-green/40 bg-cvsu-light px-4 py-2 text-xs font-bold transition-all flex items-center gap-1.5 btn-tactile hover:-translate-y-0.5 cursor-pointer ${
+                    className={`inline-flex min-h-[40px] items-center rounded-lg border px-3.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                       quiz.allow_retakes
-                        ? "bg-cvsu-green text-white"
-                        : "border-cvsu-green text-cvsu-green"
+                        ? "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                        : "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
                     }`}
                   >
-                    <span className={quiz.allow_retakes ? "text-white" : "text-cvsu-green"}>
-                      {quiz.allow_retakes ? "Retakes: On" : "Retakes: Off"}
-                    </span>
+                    {quiz.allow_retakes ? "Retakes: On" : "Retakes: Off"}
                   </button>
-                  <button type="button" onClick={() => handleDeleteQuiz(quiz.id, quiz.topic)} disabled={deletingId === quiz.id} className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteQuiz(quiz.id, quiz.topic)}
+                    disabled={deletingId === quiz.id}
+                    className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--status-danger-text)] transition-colors duration-150 hover:border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)] disabled:opacity-50 cursor-pointer"
+                  >
                     {deletingId === quiz.id ? "Deleting..." : "Delete"}
                   </button>
                 </div>
@@ -971,14 +985,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
           />
         )}
         {assigningQuiz && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="assign-student-title">
-            <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
-              <h3 id="assign-student-title" className="font-syne text-lg text-[#1C1C1C]">Assign existing assessment</h3>
-              <p className="mt-1 text-xs text-stone-500">
-                Assign “{assigningQuiz.topic}” to a specific student without creating another assessment.
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="assign-student-title">
+            <div className="w-full max-w-md rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 shadow-md">
+              <h3 id="assign-student-title" className="text-lg font-semibold text-[var(--text-primary)]">Assign Assessment</h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Assign &ldquo;{assigningQuiz.topic}&rdquo; to a specific student account.
               </p>
-              <label htmlFor="student-email" className="mt-5 block text-xs font-bold uppercase tracking-wider text-stone-700">
-                Student CvSU email
+              <label htmlFor="student-email" className="mt-5 block text-xs font-medium text-[var(--text-secondary)]">
+                Student CvSU Email
               </label>
               <input
                 id="student-email"
@@ -987,15 +1001,15 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 value={studentEmail}
                 onChange={(event) => setStudentEmail(event.target.value)}
                 placeholder="student@cvsu.edu.ph"
-                className="mt-2 w-full rounded-2xl border border-stone-300 px-4 py-3 text-sm text-[#1C1C1C] outline-none focus:border-cvsu-green focus:ring-4 focus:ring-cvsu-green/10"
+                className="mt-2 min-h-[44px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)]"
               />
-              {assignmentError && <p className="mt-2 text-xs font-semibold text-red-700" role="alert">{assignmentError}</p>}
+              {assignmentError && <p className="mt-2 text-xs font-semibold text-[var(--status-danger-text)]" role="alert">{assignmentError}</p>}
               <div className="mt-5 flex justify-end gap-2">
-                <button type="button" onClick={() => { setAssigningQuiz(null); setStudentEmail(""); setAssignmentError(""); }} className="rounded-full border border-stone-200 px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50">
+                <button type="button" onClick={() => { setAssigningQuiz(null); setStudentEmail(""); setAssignmentError(""); }} className="min-h-[44px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
                   Cancel
                 </button>
-                <button type="button" onClick={handleAssignStudent} disabled={assigning} className="rounded-full bg-cvsu-green px-4 py-2 text-xs font-bold text-white hover:bg-cvsu-dark disabled:opacity-50">
-                  {assigning ? "Assigning..." : "Assign assessment"}
+                <button type="button" onClick={handleAssignStudent} disabled={assigning} className="min-h-[44px] rounded-lg bg-[var(--brand-pine)] px-4 text-xs font-semibold text-white hover:bg-[var(--brand-pine-hover)] disabled:opacity-50 cursor-pointer">
+                  {assigning ? "Assigning..." : "Assign Assessment"}
                 </button>
               </div>
             </div>
@@ -1025,12 +1039,12 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
     return (
       <div className="view-transition space-y-6">
-        <div className="p-5 bg-cvsu-dark border border-cvsu-vibrant/30 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-white shadow-md">
-          <div className="flex items-start gap-3.5">
-            <IconCheckCircle size={22} className="text-cvsu-vibrant shrink-0 mt-0.5" />
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--brand-forest)] p-5 flex flex-wrap items-center justify-between gap-3 text-white">
+          <div className="flex items-start gap-3">
+            <IconCheckCircle size={20} className="text-[var(--brand-gold)] shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-bold text-cvsu-vibrant">{successMessage}</p>
-              <p className="text-xs text-white/70 mt-0.5">
+              <p className="text-sm font-semibold text-white">{successMessage}</p>
+              <p className="text-xs text-white/75 mt-0.5">
                 {isStreamingDraft
                   ? (streamStatusMessage || "Questions are appearing live as each section finishes.")
                   : previewReviewStatus === "draft"
@@ -1040,8 +1054,8 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             </div>
           </div>
           {isStreamingDraft && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-cvsu-vibrant/40 bg-white/10 px-3 py-1 text-xs font-semibold text-cvsu-vibrant">
-              <span className="h-2 w-2 rounded-full bg-cvsu-vibrant animate-pulse" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--brand-gold)]/40 bg-white/10 px-3 py-1 text-xs font-medium text-[var(--brand-gold)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--brand-gold)] animate-pulse" />
               Generating remaining questions...
             </span>
           )}
@@ -1062,22 +1076,22 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
           }}
         />
 
-        {error && <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700" role="alert">{error}</p>}
+        {error && <p className="rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs font-semibold text-[var(--status-danger-text)]" role="alert">{error}</p>}
 
         {previewQuizId && !isStreamingDraft && previewReviewStatus === "draft" && (
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               onClick={() => setEditingQuiz({ id: previewQuizId, topic: previewTopic })}
-              className="flex-1 rounded-full border border-stone-300 bg-white px-6 py-3.5 text-sm font-bold text-stone-700 transition-colors hover:border-cvsu-green hover:text-cvsu-green"
+              className="min-h-[44px] flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
-              Edit questions and answer keys
+              Edit Questions &amp; Answer Keys
             </button>
             <button
               type="button"
               onClick={handlePublishReviewedAssessment}
               disabled={isLoading}
-              className="flex-1 rounded-full border border-cvsu-vibrant/30 bg-cvsu-green px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-cvsu-dark disabled:opacity-50"
+              className="min-h-[44px] flex-1 rounded-lg bg-[var(--brand-pine)] px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? "Publishing..." : "Approve & Publish"}
             </button>
@@ -1095,9 +1109,9 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             setPreviewQuizId(null);
             setPreviewReviewStatus("draft");
           }}
-          className="w-full bg-cvsu-green hover:bg-cvsu-dark text-white font-bold py-3.5 px-6 rounded-full text-sm transition-all btn-tactile hover:-translate-y-0.5 flex items-center justify-center gap-2 shadow-md cursor-pointer border border-cvsu-vibrant/30"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
         >
-          <IconPlus size={16} className="text-cvsu-vibrant" />
+          <IconPlus size={16} />
           <span>Create Another Assessment</span>
         </button>
 
@@ -1119,17 +1133,17 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
   }
 
   return (
-    <div className="view-transition space-y-8">
+    <div className="view-transition space-y-6">
       {showSubmissionDrawer && drawerQuiz && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xl p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="submission-drawer-title"
         >
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="relative p-6 pr-14 border-b border-stone-200 bg-cvsu-dark text-white shrink-0">
-              <h3 id="submission-drawer-title" className="font-syne text-lg truncate">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="relative p-5 pr-14 border-b border-white/15 bg-[var(--brand-forest)] text-white shrink-0">
+              <h3 id="submission-drawer-title" className="text-lg font-semibold truncate">
                 Submissions &amp; Grading — {drawerQuiz.topic}
               </h3>
               {selectedAttempt && (
@@ -1141,14 +1155,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 type="button"
                 aria-label="Close submissions dialog"
                 onClick={() => setShowSubmissionDrawer(false)}
-                className="absolute right-4 top-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center text-xs cursor-pointer"
+                className="absolute right-4 top-4 h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold flex items-center justify-center text-xs cursor-pointer"
               >
-                ✕
+                Close
               </button>
             </div>
 
             {drawerAttempts.length > 1 && (
-              <div className="px-6 py-3 bg-[#F7F7F2] border-b border-stone-200 flex flex-wrap gap-2 shrink-0">
+              <div className="px-5 py-3 bg-[var(--bg-subtle)] border-b border-[var(--border-default)] flex flex-wrap gap-2 shrink-0">
                 {drawerAttempts.map((attempt) => {
                   const isCurrent = selectedAttempt?.attempt_id === attempt.attempt_id;
                   return (
@@ -1164,10 +1178,10 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                             : null
                         );
                       }}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                      className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer font-mono tabular-nums ${
                         isCurrent
-                          ? "bg-cvsu-green text-white border-cvsu-green"
-                          : "bg-white text-stone-700 border-stone-300 hover:border-cvsu-green"
+                          ? "bg-[var(--brand-pine)] text-white border-[var(--brand-pine)]"
+                          : "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-default)] hover:border-[var(--brand-pine)]"
                       }`}
                     >
                       {attempt.student_name} ({attempt.final_score}/{attempt.total_items})
@@ -1177,13 +1191,13 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               </div>
             )}
 
-            <div className="p-6 flex-1 overflow-y-auto">
+            <div className="p-5 flex-1 overflow-y-auto bg-[var(--bg-canvas)]">
               {!selectedAttempt ? (
                 <div className="py-10 text-center space-y-4">
-                  <p className="text-sm font-semibold text-stone-700">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
                     No student submissions recorded yet for this assessment.
                   </p>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Once students complete this assessment, their responses will appear here for grading and verification.
                   </p>
                   <button
@@ -1192,13 +1206,13 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                       setShowSubmissionDrawer(false);
                       onViewGrades();
                     }}
-                    className="px-5 py-2 rounded-full bg-cvsu-green hover:bg-cvsu-dark text-white text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center px-5 rounded-lg bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Open Full Gradebook
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {selectedAttempt.answers?.length ? (
                     selectedAttempt.answers.map((item, idx) => {
                       const effectivePoints = getEffectivePoints(item);
@@ -1206,18 +1220,23 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                       return (
                       <div
                         key={idx}
-                        className={`p-4 rounded-2xl border text-xs space-y-2 transition-all ${
-                          isEffectiveCorrect ? "bg-white border-stone-200" : "bg-red-50/50 border-red-200"
+                        className={`p-4 rounded-xl border text-xs space-y-2 ${
+                          isEffectiveCorrect
+                            ? "bg-[var(--bg-surface)] border-[var(--border-default)]"
+                            : "bg-[var(--status-danger-bg)]/45 border-[var(--status-danger-border)]"
                         }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="flex items-start gap-2.5 font-bold text-[#1C1C1C] flex-1 min-w-0">
+                          <div className="flex items-start gap-2.5 font-semibold text-[var(--text-primary)] flex-1 min-w-0">
                             {isEffectiveCorrect ? (
-                              <IconCheckCircle size={18} className="text-cvsu-green shrink-0 mt-0.5" />
+                              <IconCheckCircle size={18} className="text-[var(--brand-pine)] shrink-0 mt-0.5" />
                             ) : (
-                              <span className="text-red-600 shrink-0 mt-0.5 font-bold">✕</span>
+                              <span className="text-[var(--status-danger-text)] shrink-0 mt-0.5 font-bold">×</span>
                             )}
-                            <span>{idx + 1}. {item.question}</span>
+                            <span>
+                              <span className="font-mono text-[var(--text-secondary)] tabular-nums">{idx + 1}. </span>
+                              {item.question}
+                            </span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
@@ -1225,15 +1244,15 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                               onClick={() =>
                                 updateAnswerOverride(idx, true, isEffectiveCorrect ? 0 : 1)
                               }
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                              className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                                 isEffectiveCorrect
-                                  ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
-                                  : "bg-cvsu-light text-cvsu-green border-cvsu-green/30 hover:bg-cvsu-green hover:text-white"
+                                  ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border-[var(--status-danger-border)]"
+                                  : "bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)] border-[var(--status-success-border)] hover:bg-[var(--brand-pine)] hover:text-white"
                               }`}
                             >
                               {isEffectiveCorrect ? "Mark Incorrect" : "Mark Correct"}
                             </button>
-                            <label className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-stone-600">
+                            <label className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)]">
                               <span>Pts:</span>
                               <input
                                 type="number"
@@ -1246,7 +1265,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                                   const val = parseFloat(e.target.value);
                                   updateAnswerOverride(idx, true, Number.isNaN(val) ? 0 : val);
                                 }}
-                                className="w-11 text-center font-mono font-bold text-[#1C1C1C] bg-transparent outline-none"
+                                className="w-11 text-center font-mono font-semibold text-[var(--text-primary)] bg-transparent outline-none tabular-nums"
                               />
                             </label>
                             {item.is_overridden && (
@@ -1255,7 +1274,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                                 onClick={() =>
                                   updateAnswerOverride(idx, false, item.is_correct ? 1 : 0)
                                 }
-                                className="px-2 py-1 rounded-full text-[11px] font-semibold text-stone-500 hover:text-stone-800 hover:bg-stone-100 transition-colors cursor-pointer"
+                                className="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
                               >
                                 Reset
                               </button>
@@ -1264,19 +1283,19 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                         </div>
 
                         <div className="pl-6 space-y-1">
-                          <p className="text-stone-600">
-                            Submitted Answer:{" "}
-                            <span className="font-bold text-[#1C1C1C]">
+                          <p className="text-[var(--text-secondary)]">
+                            Submitted answer:{" "}
+                            <span className="font-semibold text-[var(--text-primary)]">
                               {item.user_answer || "—"}
                             </span>
                           </p>
-                          <p className="text-stone-500">
-                            Correct Model Answer:{" "}
-                            <span className="font-bold">{item.correct_answer}</span>
+                          <p className="text-[var(--text-secondary)]">
+                            Verified answer:{" "}
+                            <span className="font-semibold text-[var(--text-primary)]">{item.correct_answer}</span>
                           </p>
-                          <p className="text-stone-500">
+                          <p className="text-[var(--text-secondary)]">
                             Status:{" "}
-                            <span className={`font-bold ${isEffectiveCorrect ? "text-cvsu-green" : "text-red-600"}`}>
+                            <span className={`font-semibold ${isEffectiveCorrect ? "text-[var(--brand-pine-hover)]" : "text-[var(--status-danger-text)]"}`}>
                               {item.is_overridden
                                 ? `Overridden (${effectivePoints} pt${effectivePoints === 1 ? "" : "s"})`
                                 : item.is_correct
@@ -1289,7 +1308,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                       );
                     })
                   ) : (
-                    <p className="text-xs text-stone-500 text-center py-6">
+                    <p className="text-xs text-[var(--text-secondary)] text-center py-6">
                       No itemized answer breakdown recorded for this submission.
                     </p>
                   )}
@@ -1298,17 +1317,17 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             </div>
 
             {selectedAttempt && (
-              <div className="p-6 border-t border-stone-200 bg-white shrink-0">
+              <div className="p-5 border-t border-[var(--border-default)] bg-[var(--bg-surface)] shrink-0">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm text-stone-500">
+                    <p className="text-xs text-[var(--text-secondary)] font-mono tabular-nums">
                       AI Score: {selectedAttempt.ai_score ?? selectedAttempt.raw_score} / {selectedAttempt.total_items}
                     </p>
-                    <p className="text-sm text-stone-500">
+                    <p className="text-xs text-[var(--text-secondary)] font-mono tabular-nums">
                       Raw Score: {selectedAttempt.raw_score} / {selectedAttempt.total_items}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label htmlFor="faculty-final-score" className="text-sm font-bold text-[#1C1C1C]">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <label htmlFor="faculty-final-score" className="text-sm font-semibold text-[var(--text-primary)]">
                         Final Score:
                       </label>
                       <input
@@ -1326,22 +1345,22 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                             setManualFinalScore(Math.min(selectedAttempt.total_items, Math.max(0, val)));
                           }
                         }}
-                        className="w-16 rounded-xl border border-stone-300 px-2.5 py-1 text-sm font-mono font-bold text-[#1C1C1C] outline-none focus:border-cvsu-green focus:ring-2 focus:ring-cvsu-green/10"
+                        className="w-16 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-sm font-mono font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)] tabular-nums"
                       />
-                      <span className="text-sm font-bold text-[#1C1C1C]">
+                      <span className="font-mono text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                         / {selectedAttempt.total_items}
                       </span>
                       {manualFinalScore !== null && (
                         <button
                           type="button"
                           onClick={() => setManualFinalScore(null)}
-                          className="text-xs font-semibold text-stone-500 hover:text-cvsu-green underline cursor-pointer"
+                          className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-pine)] underline cursor-pointer"
                         >
                           Auto
                         </button>
                       )}
                       {selectedAttempt.grading_status === "teacher_reviewed" && (
-                        <span className="text-xs font-semibold text-cvsu-green">(Teacher-reviewed)</span>
+                        <span className="text-xs font-semibold text-[var(--brand-pine-hover)]">(Teacher-reviewed)</span>
                       )}
                     </div>
                   </div>
@@ -1350,7 +1369,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                       value={facultyRemarks || ""}
                       onChange={(e) => setFacultyRemarks(e.target.value)}
                       placeholder="Enter faculty remarks..."
-                      className="w-full rounded-2xl border border-stone-300 px-4 py-2 text-sm outline-none focus:border-cvsu-green focus:ring-2 focus:ring-cvsu-green/10"
+                      className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-pine)]"
                       rows={2}
                     />
                     <div className="flex justify-end gap-2">
@@ -1360,7 +1379,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                           setShowSubmissionDrawer(false);
                           onViewGrades();
                         }}
-                        className="px-4 py-2 border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold rounded-full transition-colors cursor-pointer"
+                        className="min-h-[44px] px-4 border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                       >
                         Full Gradebook
                       </button>
@@ -1368,7 +1387,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                         type="button"
                         disabled={isSavingGrade}
                         onClick={() => saveAttemptGrade()}
-                        className="px-6 py-2 bg-cvsu-green hover:bg-cvsu-dark text-white text-xs font-bold rounded-full transition-all flex items-center gap-2 shadow-md btn-tactile cursor-pointer disabled:opacity-50"
+                        className="min-h-[44px] px-5 bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
                       >
                         {isSavingGrade ? "Saving..." : "Verify & Save Grade"}
                       </button>
@@ -1382,27 +1401,29 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
       )}
 
       {showDraftNotice && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-cvsu-green/30 bg-cvsu-light px-4 py-3 text-xs font-semibold text-cvsu-green" role="status">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 py-3 text-xs font-medium text-[var(--brand-pine-hover)]" role="status">
           <span>Your unfinished assessment draft was restored.</span>
-          <button type="button" onClick={() => { clearDraft(draftKey); setShowDraftNotice(false); }} className="font-bold underline">
+          <button type="button" onClick={() => { clearDraft(draftKey); setShowDraftNotice(false); }} className="font-semibold underline cursor-pointer">
             Discard draft
           </button>
         </div>
       )}
       {/* Studio Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--border-default)]">
         <div>
-          <h2 className="font-syne text-2xl tracking-tight text-[#1C1C1C]">Faculty Assessment Studio</h2>
-          <p className="text-xs text-stone-500 mt-1">
-            Generate curriculum assessments from topic prompts, lecture photos, PDF slides, or raw notes.
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
+            Assessment Authoring Workbench
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
+            Draft curriculum assessments from topic prompts, lecture photos, PDF/DOCX files, or notes for HITL review.
           </p>
         </div>
         <button
           type="button"
           onClick={onViewGrades}
-          className="self-start sm:self-auto px-5 py-2.5 bg-[#F7F7F2] hover:bg-stone-200 text-[#1C1C1C] border border-stone-300 rounded-full text-xs font-bold transition-all flex items-center gap-2 shadow-xs btn-tactile hover:-translate-y-0.5 cursor-pointer"
+          className="self-start sm:self-auto inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
         >
-          <IconBarChart size={16} className="text-cvsu-green" />
+          <IconBarChart size={16} className="text-[var(--brand-pine)]" />
           <span>Institutional Gradebook</span>
         </button>
       </div>
@@ -1412,24 +1433,23 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
         {/* Source Material Selector Tabs */}
         <div>
-          <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2.5">
-            1. Select Source Material Input
+          <label className="block text-xs font-semibold text-[var(--text-primary)] mb-2.5">
+            1. Source Material
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            
             <button
               type="button"
               onClick={() => {
                 setSourceType("topic");
                 handleClearFile();
               }}
-              className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all btn-tactile hover:-translate-y-0.5 cursor-pointer ${
+              className={`min-h-[48px] p-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer ${
                 sourceType === "topic"
-                  ? "border-cvsu-dark bg-cvsu-dark text-white shadow-md ring-2 ring-cvsu-green/20"
-                  : "border-stone-200 bg-white text-stone-700 hover:bg-[#F7F7F2] hover:border-stone-300"
+                  ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <IconSparkles size={16} className={sourceType === "topic" ? "text-cvsu-vibrant" : "text-stone-400"} />
+              <IconSparkles size={16} />
               <span>Topic Prompt</span>
             </button>
 
@@ -1439,13 +1459,13 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 setSourceType("image");
                 handleClearFile();
               }}
-              className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all btn-tactile hover:-translate-y-0.5 cursor-pointer ${
+              className={`min-h-[48px] p-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer ${
                 sourceType === "image"
-                  ? "border-cvsu-dark bg-cvsu-dark text-white shadow-md ring-2 ring-cvsu-green/20"
-                  : "border-stone-200 bg-white text-stone-700 hover:bg-[#F7F7F2] hover:border-stone-300"
+                  ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <IconImage size={16} className={sourceType === "image" ? "text-cvsu-vibrant" : "text-stone-400"} />
+              <IconImage size={16} />
               <span>Lecture Photo</span>
             </button>
 
@@ -1455,14 +1475,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 setSourceType("pdf");
                 handleClearFile();
               }}
-              className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all btn-tactile hover:-translate-y-0.5 cursor-pointer ${
+              className={`min-h-[48px] p-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer ${
                 sourceType === "pdf"
-                  ? "border-cvsu-dark bg-cvsu-dark text-white shadow-md ring-2 ring-cvsu-green/20"
-                  : "border-stone-200 bg-white text-stone-700 hover:bg-[#F7F7F2] hover:border-stone-300"
+                  ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <IconFilePdf size={16} className={sourceType === "pdf" ? "text-cvsu-vibrant" : "text-stone-400"} />
-              <span>PDF Slides</span>
+              <IconFilePdf size={16} />
+              <span>PDF / DOCX Slides</span>
             </button>
 
             <button
@@ -1471,23 +1491,22 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 setSourceType("text");
                 handleClearFile();
               }}
-              className={`p-3.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all btn-tactile hover:-translate-y-0.5 cursor-pointer ${
+              className={`min-h-[48px] p-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer ${
                 sourceType === "text"
-                  ? "border-cvsu-dark bg-cvsu-dark text-white shadow-md ring-2 ring-cvsu-green/20"
-                  : "border-stone-200 bg-white text-stone-700 hover:bg-[#F7F7F2] hover:border-stone-300"
+                  ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <IconFileText size={16} className={sourceType === "text" ? "text-cvsu-vibrant" : "text-stone-400"} />
+              <IconFileText size={16} />
               <span>Paste Notes</span>
             </button>
-
           </div>
         </div>
 
         {/* Dynamic Source Input Section */}
         {sourceType === "topic" && (
           <div>
-            <label htmlFor="assessment-topic" className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+            <label htmlFor="assessment-topic" className="block text-xs font-medium text-[var(--text-secondary)] mb-2">
               Assessment Topic or Lesson Subject
             </label>
             <input
@@ -1496,7 +1515,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               placeholder="e.g., IT 201 Object Oriented Programming, Philippine Constitution of 1987"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="w-full px-4 py-3.5 bg-white border border-stone-300 rounded-2xl text-sm text-[#1C1C1C] placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-cvsu-green/10 focus:border-cvsu-green transition-all shadow-xs"
+              className="min-h-[44px] w-full px-4 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:outline-none focus:border-[var(--brand-pine)]"
             />
           </div>
         )}
@@ -1504,10 +1523,10 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
         {(sourceType === "image" || sourceType === "pdf") && (
           <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                Upload {sourceType === "pdf" ? "Course PDF Document" : "Lecture Photo / Textbook Diagram"}
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Upload {sourceType === "pdf" ? "Course PDF / DOCX Document" : "Lecture Photo / Textbook Diagram"}
               </label>
-              <span className="text-[11px] text-stone-400 font-mono">
+              <span className="text-[11px] text-[var(--text-secondary)] font-mono tabular-nums">
                 {sourceType === "pdf" ? "PDF, DOCX (Max 15MB)" : "JPG, PNG, WEBP (Max 15MB)"}
               </span>
             </div>
@@ -1528,44 +1547,46 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             {!selectedFile ? (
               <label
                 htmlFor="file-upload-input"
-                className="p-8 border-2 border-dashed border-stone-300 hover:border-cvsu-green bg-[#F7F7F2]/60 hover:bg-cvsu-light/40 rounded-3xl flex flex-col items-center justify-center gap-3 cursor-pointer transition-all duration-200 group shadow-xs hover:-translate-y-0.5"
+                className="p-8 border-2 border-dashed border-[var(--border-default)] hover:border-[var(--brand-pine)] bg-[var(--bg-surface)] hover:bg-[var(--brand-pine-tint)]/30 rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer transition-colors duration-150 group"
               >
-                <div className="w-14 h-14 rounded-2xl bg-white border border-stone-200 group-hover:border-cvsu-green text-stone-400 group-hover:text-cvsu-green group-hover:scale-105 flex items-center justify-center transition-all shadow-sm">
-                  <IconUpload size={24} />
+                <div className="w-12 h-12 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--text-secondary)] group-hover:border-[var(--brand-pine)] group-hover:text-[var(--brand-pine)] flex items-center justify-center transition-colors">
+                  <IconUpload size={22} />
                 </div>
                 <div className="text-center">
-                  <p className="text-sm font-bold text-[#1C1C1C] group-hover:text-cvsu-green transition-colors">
-                    Click to browse or drag & drop {sourceType === "pdf" ? "lecture PDF" : "image photo"}
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    Click to browse or drag &amp; drop {sourceType === "pdf" ? "lecture PDF / DOCX" : "image photo"}
                   </p>
-                  <p className="text-xs text-stone-500 mt-1">
-                    Groq will extract concepts and synthesize balanced questions strictly from this source.
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
+                    Multi-provider AI drafting extracts concepts from this source for mandatory faculty review.
                   </p>
                 </div>
               </label>
             ) : (
-              <div className="p-4 bg-cvsu-light/80 border border-cvsu-green/30 rounded-2xl flex items-center justify-between gap-4 shadow-xs">
+              <div className="p-4 bg-[var(--brand-pine-tint)]/70 border border-[var(--status-success-border)] rounded-xl flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   {filePreviewUrl ? (
                     <img
                       src={filePreviewUrl}
                       alt="Upload thumbnail"
-                      className="w-12 h-12 rounded-xl object-cover border border-cvsu-green/30 shrink-0"
+                      className="w-12 h-12 rounded-lg object-cover border border-[var(--status-success-border)] shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-cvsu-dark text-cvsu-vibrant flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-lg bg-[var(--brand-forest)] text-white flex items-center justify-center shrink-0">
                       <IconFilePdf size={22} />
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#1C1C1C] truncate font-mono">{selectedFile.name}</p>
-                    <p className="text-[11px] text-stone-500 mt-0.5">{(selectedFile.size / 1024).toFixed(1)} KB • Attached Source Material</p>
+                    <p className="text-xs font-semibold text-[var(--text-primary)] truncate font-mono">{selectedFile.name}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 font-mono tabular-nums">
+                      {(selectedFile.size / 1024).toFixed(1)} KB &bull; Attached Source Material
+                    </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleClearFile}
-                  className="px-3.5 py-1.5 bg-white hover:bg-red-50 text-red-700 border border-stone-200 hover:border-red-200 rounded-full text-xs font-bold transition-colors btn-tactile shrink-0 cursor-pointer"
+                  className="min-h-[40px] px-3.5 bg-[var(--bg-surface)] hover:bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border border-[var(--border-default)] hover:border-[var(--status-danger-border)] rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer"
                 >
                   Remove File
                 </button>
@@ -1573,7 +1594,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
             )}
 
             <div>
-              <label htmlFor="optional-subtopic" className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="optional-subtopic" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Optional: Focus Topic / Module Name
               </label>
               <input
@@ -1582,7 +1603,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 placeholder="e.g., Chapter 4: Cellular Respiration or Section 2.1"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                className="w-full px-4 py-3 bg-white border border-stone-300 rounded-2xl text-xs text-[#1C1C1C] placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-cvsu-green/10 focus:border-cvsu-green transition-all"
+                className="min-h-[44px] w-full px-4 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:outline-none focus:border-[var(--brand-pine)]"
               />
             </div>
           </div>
@@ -1591,7 +1612,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
         {sourceType === "text" && (
           <div className="space-y-4">
             <div>
-              <label htmlFor="notes-textarea" className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+              <label htmlFor="notes-textarea" className="block text-xs font-medium text-[var(--text-secondary)] mb-2">
                 Paste Lecture Notes, Transcript, or Article
               </label>
               <textarea
@@ -1600,12 +1621,12 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 placeholder="Paste course notes, slides text, or discussion summary here..."
                 value={notesText}
                 onChange={(e) => setNotesText(e.target.value)}
-                className="w-full p-4 bg-white border border-stone-300 rounded-2xl text-xs text-[#1C1C1C] placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-cvsu-green/10 focus:border-cvsu-green transition-all shadow-xs leading-relaxed"
+                className="w-full p-4 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:outline-none focus:border-[var(--brand-pine)] leading-relaxed"
               />
             </div>
 
             <div>
-              <label htmlFor="notes-topic" className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="notes-topic" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Optional: Lesson Title
               </label>
               <input
@@ -1614,7 +1635,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 placeholder="e.g., Lecture 5: Database Normalization"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                className="w-full px-4 py-3 bg-white border border-stone-300 rounded-2xl text-xs text-[#1C1C1C] placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-cvsu-green/10 focus:border-cvsu-green transition-all"
+                className="min-h-[44px] w-full px-4 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:outline-none focus:border-[var(--brand-pine)]"
               />
             </div>
           </div>
@@ -1622,7 +1643,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
         {/* 2. Assessment Format Selection */}
         <div>
-          <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2.5">
+          <label className="block text-xs font-semibold text-[var(--text-primary)] mb-2.5">
             2. Assessment Format
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1633,22 +1654,26 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                   key={format.value}
                   type="button"
                   onClick={() => setQuizType(format.value)}
-                  className={`p-4 text-left rounded-2xl border transition-all duration-200 flex items-start gap-3.5 btn-tactile hover:-translate-y-0.5 cursor-pointer group ${
+                  className={`p-4 text-left rounded-xl border transition-colors duration-150 flex items-start gap-3.5 cursor-pointer ${
                     isSelected
-                      ? "border-cvsu-dark bg-cvsu-dark text-white shadow-md ring-2 ring-cvsu-green/20"
-                      : "border-stone-200 bg-white hover:border-cvsu-green/50 hover:bg-[#F7F7F2] text-[#1C1C1C] shadow-xs"
+                      ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                      : "border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]"
                   }`}
                 >
-                  <div className={`p-2.5 rounded-xl shrink-0 mt-0.5 transition-colors ${
-                    isSelected ? "bg-white text-cvsu-dark" : "bg-stone-100 text-stone-600 group-hover:bg-cvsu-light group-hover:text-cvsu-green"
-                  }`}>
+                  <div
+                    className={`p-2 rounded-lg shrink-0 mt-0.5 border ${
+                      isSelected
+                        ? "border-[var(--status-success-border)] bg-[var(--bg-surface)] text-[var(--brand-pine)]"
+                        : "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                    }`}
+                  >
                     {format.icon}
                   </div>
                   <div>
-                    <p className={`text-sm font-bold tracking-tight transition-colors ${isSelected ? "text-white" : "text-[#1C1C1C]"}`}>
+                    <p className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                       {format.label}
                     </p>
-                    <p className={`text-xs mt-0.5 leading-relaxed ${isSelected ? "text-white/75" : "text-stone-500"}`}>
+                    <p className="text-xs mt-0.5 leading-relaxed text-[var(--text-secondary)]">
                       {format.description}
                     </p>
                   </div>
@@ -1660,23 +1685,21 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
         {/* 3. Question Count & Multi-Section Configuration */}
         {quizType === "Mixed Assessment" ? (
-          <div className="p-6 bg-[#F7F7F2] border border-stone-300/80 rounded-3xl space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-stone-200">
+          <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[var(--border-default)]">
               <div>
-                <h3 className="font-syne text-sm text-[#1C1C1C] uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-[var(--text-primary)]">
                   3. Configure Hybrid Exam Sections
                 </h3>
-                <p className="text-xs text-stone-500 mt-0.5">
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   Customize the question breakdown across Multiple Choice, True/False, Identification, and Open-Ended formats.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-cvsu-green px-3.5 py-1.5 bg-white border border-stone-300 rounded-full shadow-xs">
-                  Total: {totalMixedCount} Questions
-                </span>
-              </div>
+              <span className="self-start sm:self-auto text-xs font-mono font-semibold text-[var(--brand-pine-hover)] px-3 py-1 bg-[var(--brand-pine-tint)] border border-[var(--status-success-border)] rounded-full tabular-nums">
+                Total: {totalMixedCount} Questions
+              </span>
             </div>
-            <p className={`text-[11px] mt-1 ${totalMixedCount > 50 ? "text-amber-700 font-semibold" : "text-stone-400"}`}>
+            <p className={`text-xs ${totalMixedCount > 50 ? "text-[var(--status-warning-text)] font-semibold" : "text-[var(--text-secondary)]"}`}>
               {totalMixedCount > 50
                 ? `Over the ${50}-question limit for this deployment — reduce section counts before generating.`
                 : `Up to ${50} questions per assessment on this deployment.`}
@@ -1684,42 +1707,40 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
 
             {/* Quick Presets */}
             <div className="space-y-2">
-              <label className="block text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 Quick Exam Presets
               </label>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => { setMcCount(10); setTfCount(0); setIdCount(0); setOpenCount(10); }}
-                  className="px-3.5 py-1.5 bg-white hover:bg-cvsu-light text-cvsu-green border border-stone-200 hover:border-cvsu-green rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  className="min-h-[40px] px-3.5 bg-[var(--bg-subtle)] hover:bg-[var(--brand-pine-tint)] text-[var(--text-primary)] hover:text-[var(--brand-pine-hover)] border border-[var(--border-default)] hover:border-[var(--status-success-border)] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  🎯 10 MC + 10 Open Ended (20 Items)
+                  10 MC + 10 Open Ended (20 Items)
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMcCount(10); setTfCount(0); setIdCount(5); setOpenCount(5); }}
-                  className="px-3.5 py-1.5 bg-white hover:bg-cvsu-light text-cvsu-green border border-stone-200 hover:border-cvsu-green rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  className="min-h-[40px] px-3.5 bg-[var(--bg-subtle)] hover:bg-[var(--brand-pine-tint)] text-[var(--text-primary)] hover:text-[var(--brand-pine-hover)] border border-[var(--border-default)] hover:border-[var(--status-success-border)] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  ⚖️ Midterm Exam (10 MC + 5 ID + 5 Open Ended)
+                  Midterm Exam (10 MC + 5 ID + 5 Open Ended)
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMcCount(5); setTfCount(5); setIdCount(5); setOpenCount(0); }}
-                  className="px-3.5 py-1.5 bg-white hover:bg-cvsu-light text-cvsu-green border border-stone-200 hover:border-cvsu-green rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  className="min-h-[40px] px-3.5 bg-[var(--bg-subtle)] hover:bg-[var(--brand-pine-tint)] text-[var(--text-primary)] hover:text-[var(--brand-pine-hover)] border border-[var(--border-default)] hover:border-[var(--status-success-border)] rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  ⚡ Objective Quiz (5 MC + 5 TF + 5 ID)
+                  Objective Quiz (5 MC + 5 TF + 5 ID)
                 </button>
               </div>
             </div>
 
             {/* Section Item Sliders */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              
-              {/* Part 1: Multiple Choice */}
-              <div className="p-4 bg-white border border-stone-200 rounded-2xl space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="p-4 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-[#1C1C1C]">Multiple Choice</span>
-                  <span className="text-xs font-mono font-bold text-cvsu-green px-2.5 py-0.5 bg-cvsu-light rounded-md">{mcCount} items</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Multiple Choice</span>
+                  <span className="text-xs font-mono font-semibold text-[var(--brand-pine-hover)] px-2 py-0.5 bg-[var(--brand-pine-tint)] rounded tabular-nums">{mcCount} items</span>
                 </div>
                 <input
                   type="range"
@@ -1727,15 +1748,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                   max={25}
                   value={mcCount}
                   onChange={(e) => setMcCount(Number(e.target.value))}
-                  className="w-full accent-cvsu-green"
+                  className="w-full"
                 />
               </div>
 
-              {/* Part 2: True / False */}
-              <div className="p-4 bg-white border border-stone-200 rounded-2xl space-y-2">
+              <div className="p-4 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-[#1C1C1C]">True or False</span>
-                  <span className="text-xs font-mono font-bold text-cvsu-green px-2.5 py-0.5 bg-cvsu-light rounded-md">{tfCount} items</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">True or False</span>
+                  <span className="text-xs font-mono font-semibold text-[var(--brand-pine-hover)] px-2 py-0.5 bg-[var(--brand-pine-tint)] rounded tabular-nums">{tfCount} items</span>
                 </div>
                 <input
                   type="range"
@@ -1743,15 +1763,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                   max={25}
                   value={tfCount}
                   onChange={(e) => setTfCount(Number(e.target.value))}
-                  className="w-full accent-cvsu-green"
+                  className="w-full"
                 />
               </div>
 
-              {/* Part 3: Identification */}
-              <div className="p-4 bg-white border border-stone-200 rounded-2xl space-y-2">
+              <div className="p-4 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-[#1C1C1C]">Identification</span>
-                  <span className="text-xs font-mono font-bold text-cvsu-green px-2.5 py-0.5 bg-cvsu-light rounded-md">{idCount} items</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Identification</span>
+                  <span className="text-xs font-mono font-semibold text-[var(--brand-pine-hover)] px-2 py-0.5 bg-[var(--brand-pine-tint)] rounded tabular-nums">{idCount} items</span>
                 </div>
                 <input
                   type="range"
@@ -1759,15 +1778,14 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                   max={25}
                   value={idCount}
                   onChange={(e) => setIdCount(Number(e.target.value))}
-                  className="w-full accent-cvsu-green"
+                  className="w-full"
                 />
               </div>
 
-              {/* Part 4: Open Ended / Essay */}
-              <div className="p-4 bg-white border border-stone-200 rounded-2xl space-y-2">
+              <div className="p-4 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-[#1C1C1C]">Open Ended / Essay</span>
-                  <span className="text-xs font-mono font-bold text-cvsu-green px-2.5 py-0.5 bg-cvsu-light rounded-md">{openCount} items</span>
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">Open Ended / Essay</span>
+                  <span className="text-xs font-mono font-semibold text-[var(--brand-pine-hover)] px-2 py-0.5 bg-[var(--brand-pine-tint)] rounded tabular-nums">{openCount} items</span>
                 </div>
                 <input
                   type="range"
@@ -1775,23 +1793,22 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                   max={25}
                   value={openCount}
                   onChange={(e) => setOpenCount(Number(e.target.value))}
-                  className="w-full accent-cvsu-green"
+                  className="w-full"
                 />
               </div>
-
             </div>
           </div>
         ) : (
-          <div className="p-5 bg-[#F7F7F2] border border-stone-200 rounded-2xl space-y-3">
+          <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-3">
             <div className="flex justify-between items-center">
-              <label htmlFor="question-count-input" className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+              <label htmlFor="question-count-input" className="text-xs font-semibold text-[var(--text-primary)]">
                 3. Number of Questions
               </label>
-              <span className="text-xs font-mono font-bold text-cvsu-green px-3 py-1 bg-white border border-stone-200 rounded-full shadow-xs">
+              <span className="text-xs font-mono font-semibold text-[var(--brand-pine-hover)] px-3 py-0.5 bg-[var(--brand-pine-tint)] border border-[var(--status-success-border)] rounded-full tabular-nums">
                 {questionCount} {questionCount === 1 ? "Question" : "Questions"}
               </span>
             </div>
-            
+
             <div className="flex items-center gap-3">
               <input
                 id="question-count-input"
@@ -1810,21 +1827,21 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                     setQuestionCount(parsedValue);
                   }
                 }}
-                className="w-28 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-cvsu-dark focus:border-cvsu-green focus:outline-none focus:ring-2 focus:ring-cvsu-green/20"
+                className="min-h-[44px] w-28 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--brand-pine)] focus:outline-none tabular-nums"
               />
-              <span className="text-xs text-stone-500">1–50 questions</span>
+              <span className="text-xs text-[var(--text-secondary)]">1–50 questions</span>
             </div>
           </div>
         )}
 
-        <div className="p-5 bg-[#F7F7F2] border border-stone-200 rounded-2xl space-y-2.5">
+        <div className="p-5 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-xl space-y-2.5">
           <label
             htmlFor="create-question-time-limit"
-            className="text-xs font-bold text-stone-700 block uppercase tracking-wider"
+            className="text-xs font-semibold text-[var(--text-primary)] block"
           >
             Time Limit per Question (Seconds)
           </label>
-          <p id="create-question-time-limit-hint" className="text-xs text-stone-500">
+          <p id="create-question-time-limit-hint" className="text-xs text-[var(--text-secondary)]">
             Enter a positive whole number of seconds (1 or more), or leave blank for untimed.
           </p>
           <input
@@ -1858,32 +1875,34 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                 : "create-question-time-limit-hint"
             }
             placeholder="No time limit"
-            className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-[#1C1C1C] outline-none focus:ring-2 ${
+            className={`min-h-[44px] w-full rounded-lg border bg-[var(--bg-surface)] px-4 py-2.5 font-mono text-sm text-[var(--text-primary)] outline-none tabular-nums ${
               timerError
-                ? "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/15"
-                : "border-stone-300 focus:border-cvsu-green focus:ring-cvsu-green/10"
+                ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]/40 focus:border-[var(--status-danger-text)]"
+                : "border-[var(--border-default)] focus:border-[var(--brand-pine)]"
             }`}
           />
           {timerError && (
-            <p id="create-question-time-limit-error" className="text-xs font-semibold text-red-600">
+            <p id="create-question-time-limit-error" className="text-xs font-semibold text-[var(--status-danger-text)]">
               {timerError}
             </p>
           )}
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
+        <div className="space-y-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-950">4. Assignment access</p>
-            <p className="mt-1 text-xs text-amber-900/80">Choose a class for late-enrollee access, or assign individual CvSU accounts. Students can see the assessment only during the availability window.</p>
+            <p className="text-xs font-semibold text-[var(--text-primary)]">4. Assignment Access &amp; Availability</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Choose a class for late-enrollee access, or assign individual CvSU accounts. Students see the assessment only during the availability window.
+            </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <input aria-label="Course code" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} placeholder="Course code (optional)" className="rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20" />
-            <input aria-label="Class section" value={classSection} onChange={(e) => setClassSection(e.target.value)} placeholder="Section (optional)" className="rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20" />
+            <input aria-label="Course code" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} placeholder="Course code (optional)" className="min-h-[44px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-pine)]" />
+            <input aria-label="Class section" value={classSection} onChange={(e) => setClassSection(e.target.value)} placeholder="Section (optional)" className="min-h-[44px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-pine)]" />
           </div>
           <div className="grid gap-3 sm:grid-cols-3 items-end">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-amber-950 block">Class / Cohort</label>
-              <select aria-label="Assign to class" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20">
+              <label className="text-xs font-medium text-[var(--text-secondary)] block">Class / Cohort</label>
+              <select aria-label="Assign to class" value={classroomId} onChange={(e) => setClassroomId(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-pine)]">
                 <option value="">Individual students</option>
                 {classrooms.map((classroom) => (
                   <option key={classroom.id} value={classroom.id}>
@@ -1893,96 +1912,107 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-amber-950 block">Available From</label>
-              <input aria-label="Available from" type="datetime-local" value={availableFrom} onChange={(e) => setAvailableFrom(e.target.value)} className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20" />
+              <label className="text-xs font-medium text-[var(--text-secondary)] block">Available From</label>
+              <input aria-label="Available from" type="datetime-local" value={availableFrom} onChange={(e) => setAvailableFrom(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-pine)]" />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-amber-950 block">Deadline / Due Date</label>
-              <input aria-label="Due date" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20" />
+              <label className="text-xs font-medium text-[var(--text-secondary)] block">Deadline / Due Date</label>
+              <input aria-label="Due date" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-pine)]" />
             </div>
           </div>
           {availableFrom && dueAt && new Date(availableFrom).getTime() >= new Date(dueAt).getTime() && (
-            <p className="text-xs font-semibold text-red-600">
-              ⚠️ Available From must be earlier than the Deadline.
+            <p className="text-xs font-semibold text-[var(--status-danger-text)]">
+              Available From must be earlier than the Deadline.
             </p>
           )}
           {!classroomId && (
-            <textarea aria-label="Assigned student emails" value={assignedStudentEmails} onChange={(e) => setAssignedStudentEmails(e.target.value)} placeholder="Optional individual student emails, separated by commas or spaces" rows={3} className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cvsu-green/20" />
+            <textarea aria-label="Assigned student emails" value={assignedStudentEmails} onChange={(e) => setAssignedStudentEmails(e.target.value)} placeholder="Optional individual student emails, separated by commas or spaces" rows={3} className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/70 focus:outline-none focus:border-[var(--brand-pine)]" />
           )}
         </div>
 
         {/* Generation Mode Selector */}
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
-          <p className="text-[11px] font-bold text-amber-950 uppercase tracking-wider">Generation Mode</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 space-y-2.5">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">Generation Mode</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => setGenerationMode("fast")}
-              className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${generationMode === "fast" ? "border-cvsu-green bg-cvsu-light text-cvsu-dark" : "border-amber-200 bg-white text-slate-700"}`}
+              className={`min-h-[48px] rounded-lg border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                generationMode === "fast"
+                  ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+              }`}
             >
               Fast Mode
-              <span className="block text-[10px] font-medium text-slate-500">Best for lectures, readings, and text-only files (faster)</span>
+              <span className="mt-0.5 block text-[11px] font-normal text-[var(--text-secondary)]">
+                Best for lectures, readings, and text-only files
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setGenerationMode("complex")}
-              className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${generationMode === "complex" ? "border-cvsu-green bg-cvsu-light text-cvsu-dark" : "border-amber-200 bg-white text-slate-700"}`}
+              className={`min-h-[48px] rounded-lg border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                generationMode === "complex"
+                  ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+              }`}
             >
               Complex Mode
-              <span className="block text-[10px] font-medium text-slate-500">Best for math, diagrams, tables, and scanned PDFs (deeper reasoning)</span>
+              <span className="mt-0.5 block text-[11px] font-normal text-[var(--text-secondary)]">
+                Best for math, diagrams, tables, and scanned PDFs
+              </span>
             </button>
           </div>
         </div>
 
         {fallbackNotice && (
-          <p className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
+          <p className="text-xs font-medium text-[var(--brand-pine-hover)] bg-[var(--brand-pine-tint)] border border-[var(--status-success-border)] rounded-lg px-3.5 py-2.5">
             {fallbackNotice}
           </p>
         )}
 
-        {/* Generate Button with CvSU Primary Styling */}
+        {/* Generate Button */}
         <button
           type="button"
           onClick={handlePublish}
           disabled={isLoading}
-          className="w-full bg-cvsu-dark hover:bg-cvsu-green text-white font-extrabold py-4 px-8 rounded-full text-sm sm:text-base transition-all shadow-lg hover:shadow-xl btn-tactile hover:-translate-y-0.5 disabled:opacity-75 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 cursor-pointer group border border-cvsu-green/30"
+          className="min-h-[48px] w-full bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white font-semibold py-3.5 px-6 rounded-lg text-sm sm:text-base transition-colors duration-150 disabled:opacity-75 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 cursor-pointer"
         >
           {isLoading ? (
             <div className="flex items-center gap-2.5">
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               <span>{getLoadingStep(elapsedSeconds)}</span>
-              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-bold ml-1">
+              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold tabular-nums">
                 {elapsedSeconds}s
               </span>
             </div>
           ) : (
             <>
-              <IconSparkles size={18} className="text-cvsu-vibrant group-hover:rotate-12 transition-transform duration-200" />
+              <IconSparkles size={18} />
               <span>
                 {sourceType === "image"
-                  ? "Analyze Diagram & Synthesize Assessment"
+                  ? "Analyze Diagram & Draft Assessment"
                   : sourceType === "pdf"
-                  ? "Ingest Slides & Generate Assessment"
+                  ? "Ingest Slides & Draft Assessment"
                   : sourceType === "text"
-                  ? "Transform Notes into Assessment"
-                  : "Synthesize Interactive Assessment"}
+                  ? "Transform Notes into Draft"
+                  : "Generate Assessment Draft"}
               </span>
-              <IconArrowRight size={16} className="text-cvsu-vibrant group-hover:translate-x-1 transition-transform duration-200" />
+              <IconArrowRight size={16} />
             </>
           )}
         </button>
 
         {isLoading && (
-          <p className="text-center text-xs text-stone-500 animate-pulse font-medium">
+          <p className="text-center text-xs text-[var(--text-secondary)] animate-pulse font-medium">
             {generationMode === "complex"
               ? "Complex Mode is running parallel section reasoning. Scanned or visual PDFs may take up to 65s; please keep this tab open."
-              : "AI is generating questions. Large or scanned PDFs may take longer; please keep this tab open."}
+              : "Generating draft questions. Large or scanned PDFs may take longer; please keep this tab open."}
           </p>
         )}
 
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-xs font-bold flex items-center gap-2 view-transition">
-            <span className="shrink-0 text-base leading-none"></span>
+          <div className="p-4 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-[var(--status-danger-text)] text-xs font-semibold flex items-center gap-2 view-transition">
             <p>{error}</p>
           </div>
         )}
@@ -1998,34 +2028,34 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
         );
         if (submissionQuizzes.length === 0) return null;
         return (
-          <div className="space-y-6 pb-8">
-            <div className="border-b border-stone-200 pb-3">
-              <h3 className="font-syne text-sm text-[#1C1C1C] uppercase tracking-wider">
+          <div className="space-y-4 pb-8">
+            <div className="border-b border-[var(--border-default)] pb-3">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Submissions &amp; Grading
               </h3>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Review and grade student attempts for published assessments.
               </p>
             </div>
-            <div className="divide-y divide-stone-200 rounded-3xl border border-stone-200 overflow-hidden bg-white shadow-xs">
+            <div className="divide-y divide-[var(--border-default)] rounded-xl border border-[var(--border-default)] overflow-hidden bg-[var(--bg-surface)]">
               {submissionQuizzes.map((quiz) => {
                 const assignedTotal = quiz.assigned_count ?? quiz.assigned_student_emails?.length ?? 0;
                 return (
                   <div
                     key={quiz.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 last:border-0"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0 space-y-1.5">
-                      <p className="truncate text-sm font-bold text-[#1C1C1C]">{quiz.topic}</p>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="rounded-full border border-cvsu-green/30 bg-cvsu-light px-3 py-0.5 text-[11px] font-bold text-cvsu-green">
+                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{quiz.topic}</p>
+                      <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                        <span className="rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--brand-pine-hover)]">
                           {quiz.quiz_type}
                         </span>
-                        <span className="font-mono text-xs text-stone-500">
+                        <span className="font-mono text-[var(--text-secondary)] tabular-nums">
                           {quiz.question_count} Questions
                         </span>
-                        <span className="text-stone-500 font-mono text-[11px]">
-                          {assignedTotal} assigned
+                        <span className="text-[var(--text-secondary)] font-mono text-[11px] tabular-nums">
+                          &bull; {assignedTotal} assigned
                         </span>
                       </div>
                     </div>
@@ -2033,7 +2063,7 @@ export default function TeacherDashboard({ currentUser, onViewGrades, view = "ge
                       <button
                         type="button"
                         onClick={() => openSubmissionDrawer(quiz.id, quiz.topic)}
-                        className="px-4 py-2 bg-cvsu-green hover:bg-cvsu-dark text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 btn-tactile cursor-pointer shadow-sm hover:shadow-md"
+                        className="min-h-[40px] px-4 bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                       >
                         View Submissions
                       </button>

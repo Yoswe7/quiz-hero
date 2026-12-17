@@ -42,13 +42,12 @@ export default function StudentClassesPage() {
   const isFetching = classroomsQuery.isFetching || quizzesQuery.isFetching;
 
   return (
-    <div className="view-transition space-y-8">
-      <div className="flex items-end justify-between gap-4 border-b border-stone-200 pb-6">
+    <div className="view-transition space-y-6">
+      <div className="flex items-end justify-between gap-4 border-b border-[var(--border-default)] pb-5">
         <div>
-          <p className="text-sm font-semibold text-cvsu-green">Student Studio</p>
-          <h2 className="mt-2 font-syne text-2xl tracking-tight text-[#1C1C1C]">My Classes</h2>
-          <p className="mt-1 text-sm text-stone-600">
-            View the classes you have joined and their course details.
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">My Classes</h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            View the classes you have joined and their assigned assessments.
           </p>
         </div>
         <button
@@ -57,21 +56,21 @@ export default function StudentClassesPage() {
             void Promise.all([classroomsQuery.refetch(), quizzesQuery.refetch()]);
           }}
           disabled={isFetching}
-          className="flex shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-[#F7F7F2] px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 disabled:opacity-50"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer"
         >
           <IconRefresh size={13} className={isFetching ? "animate-spin" : ""} />
-          Refresh
+          <span>Refresh</span>
         </button>
       </div>
 
       {classroomsQuery.isLoading ? (
         <div className="space-y-4" aria-label="Loading joined classes">
           {[1, 2].map((item) => (
-            <div key={item} className="skeleton h-24 w-full rounded-2xl" />
+            <div key={item} className="skeleton h-24 w-full rounded-xl" />
           ))}
         </div>
       ) : classroomsQuery.error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800" role="alert">
+        <div className="rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-5 text-sm text-[var(--status-danger-text)]" role="alert">
           <p>
             {classroomsQuery.error instanceof Error
               ? classroomsQuery.error.message
@@ -80,23 +79,22 @@ export default function StudentClassesPage() {
           <button
             type="button"
             onClick={() => void classroomsQuery.refetch()}
-            className="mt-3 font-semibold underline underline-offset-2"
+            className="mt-3 font-semibold underline underline-offset-2 cursor-pointer"
           >
             Try again
           </button>
         </div>
       ) : classrooms.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white/70 px-6 py-12 text-center">
-          <h3 className="font-syne text-lg font-semibold text-[#1C1C1C]">No joined classes yet</h3>
-          <p className="mx-auto mt-2 max-w-md text-sm text-stone-600">
-            Join a class with the <span className="font-semibold">+</span> button in the top bar.
-            Your classes will appear here.
+        <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] px-6 py-12 text-center">
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">No joined classes yet</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">
+            Join a class with the <span className="font-semibold">Join Class</span> button in the top bar.
           </p>
         </div>
       ) : (
         <>
           {quizzesQuery.error && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+            <div className="rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-4 text-sm text-[var(--status-danger-text)]" role="alert">
               Could not load assigned assessments:{" "}
               {quizzesQuery.error instanceof Error
                 ? quizzesQuery.error.message
@@ -104,13 +102,13 @@ export default function StudentClassesPage() {
               <button
                 type="button"
                 onClick={() => void quizzesQuery.refetch()}
-                className="ml-2 font-semibold underline underline-offset-2"
+                className="ml-2 font-semibold underline underline-offset-2 cursor-pointer"
               >
                 Try again
               </button>
             </div>
           )}
-          <div className="space-y-5">
+          <div className="space-y-4">
             {classrooms.map((classroom) => {
               const details = getClassDetails(classroom);
               const assignedQuizzes = (quizzesQuery.data ?? []).filter((quiz) =>
@@ -119,48 +117,48 @@ export default function StudentClassesPage() {
               return (
                 <article
                   key={classroom.id}
-                  className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6"
+                  className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 sm:p-6"
                 >
-                  <h3 className="font-syne text-lg font-semibold tracking-tight text-[#1C1C1C]">
+                  <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                     {classroom.name}
                   </h3>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-2.5 flex flex-wrap gap-2">
                     {details.length > 0 ? (
                       details.map((detail) => (
                         <span
                           key={detail}
-                          className="rounded-full border border-cvsu-green/20 bg-cvsu-light px-3 py-1 text-xs font-semibold text-cvsu-green"
+                          className="rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-2.5 py-0.5 text-xs font-medium text-[var(--brand-pine-hover)]"
                         >
                           {detail}
                         </span>
                       ))
                     ) : (
-                      <span className="text-xs text-stone-500">No course details provided</span>
+                      <span className="text-xs text-[var(--text-secondary)]">No course details provided</span>
                     )}
                   </div>
-                  <p className="mt-4 border-t border-stone-100 pt-3 text-xs text-stone-500">
+                  <p className="mt-4 border-t border-[var(--border-default)] pt-3 font-mono text-xs text-[var(--text-secondary)]">
                     Instructor: {classroom.created_by_email}
                   </p>
 
-                  <section className="mt-5 border-t border-stone-100 pt-4">
+                  <section className="mt-4 border-t border-[var(--border-default)] pt-4">
                     <div className="flex items-center justify-between gap-3">
-                      <h4 className="text-sm font-semibold text-[#1C1C1C]">
-                        Assigned assessments
+                      <h4 className="text-sm font-semibold text-[var(--text-primary)]">
+                        Assigned Assessments
                       </h4>
                       {!quizzesQuery.error && !quizzesQuery.isLoading && (
-                        <span className="text-xs text-stone-500">
+                        <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                           {assignedQuizzes.length}
                         </span>
                       )}
                     </div>
                     {quizzesQuery.isLoading ? (
-                      <p className="mt-3 text-xs text-stone-500">Loading assessments...</p>
+                      <p className="mt-3 text-xs text-[var(--text-secondary)]">Loading assessments...</p>
                     ) : quizzesQuery.error ? (
-                      <p className="mt-3 text-xs text-stone-500">
+                      <p className="mt-3 text-xs text-[var(--text-secondary)]">
                         Assessment list unavailable.
                       </p>
                     ) : assignedQuizzes.length === 0 ? (
-                      <p className="mt-3 text-xs text-stone-500">
+                      <p className="mt-3 text-xs text-[var(--text-secondary)]">
                         No assessments have been assigned to this class or section yet.
                       </p>
                     ) : (
@@ -175,17 +173,17 @@ export default function StudentClassesPage() {
                               type="button"
                               disabled={locked}
                               onClick={() => router.push(`/quiz/${quiz.id}`)}
-                              className={`flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3 text-left transition ${
+                              className={`flex min-h-[48px] w-full items-center justify-between gap-4 rounded-lg border px-4 py-3 text-left transition-colors ${
                                 locked
-                                  ? "cursor-not-allowed border-stone-200 bg-stone-50 text-stone-500"
-                                  : "border-stone-200 bg-white hover:border-cvsu-green hover:bg-cvsu-light/30"
+                                  ? "cursor-not-allowed border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                                  : "border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--brand-pine)] hover:bg-[var(--brand-pine-tint)]/40 cursor-pointer"
                               }`}
                             >
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-semibold">
+                                <span className="block truncate text-sm font-semibold text-[var(--text-primary)]">
                                   {quiz.topic}
                                 </span>
-                                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-500">
+                                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                                   <span>
                                     {quiz.question_count} question
                                     {quiz.question_count === 1 ? "" : "s"}
@@ -202,7 +200,7 @@ export default function StudentClassesPage() {
                                   {quiz.retake_locked && <span>Attempt limit reached</span>}
                                 </span>
                               </span>
-                              <IconArrowRight size={16} className="shrink-0" />
+                              <IconArrowRight size={16} className="shrink-0 text-[var(--text-secondary)]" />
                             </button>
                           );
                         })}

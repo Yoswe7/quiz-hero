@@ -6,28 +6,44 @@ import {
   useQuizGeneration,
 } from "@/lib/quizGeneration/QuizGenerationContext";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { IconCvSU, IconLogOut, IconPlus } from "@/components/icons";
+import { Suspense, useEffect, useRef, useState } from "react";
+import {
+  IconBarChart,
+  IconClipboardCheck,
+  IconCvSU,
+  IconFaculty,
+  IconFilePlus,
+  IconFiles,
+  IconLayoutGrid,
+  IconLogOut,
+  IconMenu,
+  IconPanelLeftClose,
+  IconPanelLeftOpen,
+  IconPlus,
+  IconRefresh,
+  IconSettings,
+  IconX,
+} from "@/components/icons";
 import AIChatbot from "@/components/shared/AIChatbot";
 import JoinClassModal from "@/components/JoinClassModal";
 import Link from "next/link";
 
 const FACULTY_NAV_ITEMS = [
-  { href: "/studio", icon: "✦", label: "Generate" },
-  { href: "/studio/published", icon: "▤", label: "Published Assessments" },
-  { href: "/studio/assigned", icon: "☑", label: "Assigned" },
-  { href: "/studio/classes", icon: "▣", label: "Classes" },
-  { href: "/studio/students", icon: "♙", label: "Enrolled Students" },
-  { href: "/grades", icon: "▥", label: "Gradebook" },
-  { href: "/studio/settings", icon: "⚙", label: "Settings" },
+  { href: "/studio", icon: IconFilePlus, label: "Generate" },
+  { href: "/studio/published", icon: IconFiles, label: "Published Assessments" },
+  { href: "/studio/assigned", icon: IconClipboardCheck, label: "Assigned" },
+  { href: "/studio/classes", icon: IconLayoutGrid, label: "Classes" },
+  { href: "/studio/students", icon: IconFaculty, label: "Enrolled Students" },
+  { href: "/grades", icon: IconBarChart, label: "Gradebook" },
+  { href: "/studio/settings", icon: IconSettings, label: "Settings" },
 ] as const;
 
 const STUDENT_NAV_ITEMS = [
-  { href: "/dashboard", icon: "☑", label: "Assigned" },
-  { href: "/student/classes", icon: "▣", label: "Classes" },
-  { href: "/review", icon: "↻", label: "Due Reviews" },
-  { href: "/grades", icon: "▥", label: "Gradebook" },
-  { href: "/student/settings", icon: "⚙", label: "Settings" },
+  { href: "/dashboard", icon: IconClipboardCheck, label: "Assigned" },
+  { href: "/student/classes", icon: IconLayoutGrid, label: "Classes" },
+  { href: "/review", icon: IconRefresh, label: "Due Reviews" },
+  { href: "/grades", icon: IconBarChart, label: "Gradebook" },
+  { href: "/student/settings", icon: IconSettings, label: "Settings" },
 ] as const;
 
 function getInitials(name: string): string {
@@ -47,11 +63,11 @@ function StudioGenerationBanner() {
   if (generation.status === "idle") return null;
 
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce8dd] bg-[#eef5e9] px-4 py-3 text-xs font-medium text-cvsu-dark shadow-2xs">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 py-3 text-xs font-medium text-[var(--brand-pine-hover)]">
       <div className="flex items-center gap-2.5">
         {generation.status === "generating" && (
           <span
-            className="h-2.5 w-2.5 rounded-full bg-cvsu-green animate-pulse"
+            className="h-2 w-2 rounded-full bg-[var(--brand-pine)] animate-pulse"
             aria-hidden="true"
           />
         )}
@@ -69,7 +85,7 @@ function StudioGenerationBanner() {
         {pathname !== "/studio" && (
           <Link
             href="/studio"
-            className="rounded-lg bg-cvsu-green px-3 py-1.5 font-semibold text-white transition hover:opacity-95"
+            className="inline-flex min-h-[36px] items-center rounded-lg bg-[var(--brand-pine)] px-3 py-1.5 font-medium text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)]"
           >
             Open Generate
           </Link>
@@ -78,7 +94,7 @@ function StudioGenerationBanner() {
           <button
             type="button"
             onClick={clearGeneration}
-            className="rounded-lg px-2.5 py-1 text-cvsu-dark/70 transition hover:bg-white/70 hover:text-cvsu-dark cursor-pointer"
+            className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 py-1 text-[var(--brand-pine-hover)] transition-colors duration-150 hover:bg-white/70 cursor-pointer"
           >
             Dismiss
           </button>
@@ -89,6 +105,20 @@ function StudioGenerationBanner() {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)] text-sm font-medium">
+          Loading workspace...
+        </div>
+      }
+    >
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </Suspense>
+  );
+}
+
+function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, isLoaded, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -180,15 +210,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (!isLoaded || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-cvsu-green font-medium">
-        Loading...
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)] text-sm font-medium">
+        Loading workspace...
       </div>
     );
   }
 
   if ((isTeacher && isStudentRoute) || (!isTeacher && isTeacherRoute)) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-cvsu-green font-medium">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)] text-sm font-medium">
         Redirecting to your workspace...
       </div>
     );
@@ -222,332 +252,108 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const hour = now.getHours();
   const timeGreeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const formattedDate = now
-    .toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    })
-    .toUpperCase()
-    .replace(",", " ·");
+  const formattedDate = now.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
   const greetingBlock = showGreeting ? (
-    <div className="mb-8">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
+    <div className="mb-8 flex flex-col gap-2 border-b border-[var(--border-default)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-[28px] sm:leading-[1.2]">
+          {timeGreeting}, {displayName}
+        </h1>
+        <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          {isTeacher
+            ? "Faculty Studio — Cavite State University – Imus Campus. Draft assessments, review answer keys, and monitor class grades."
+            : "Student Studio — Cavite State University – Imus Campus. Complete assigned assessments and review due flashcards."}
+        </p>
+      </div>
+      <p className="shrink-0 font-mono text-xs font-medium text-[var(--text-secondary)] tabular-nums">
         {formattedDate}
-      </p>
-      <h1 className="mt-1.5 font-syne text-2xl font-bold tracking-tight text-cvsu-dark sm:text-[32px] sm:leading-tight">
-        {timeGreeting},{" "}
-        <span className="font-serif italic font-normal text-[#5b7f2c]">
-          {displayName}.
-        </span>
-      </h1>
-      <p className="mt-1.5 text-sm text-stone-600">
-        {isTeacher ? (
-          <>
-            Welcome back to your{" "}
-            <span className="font-semibold text-cvsu-dark">Faculty Studio</span> — create assessments, manage classes, and review student performance.
-          </>
-        ) : (
-          <>
-            Welcome back to your{" "}
-            <span className="font-semibold text-cvsu-dark">Student Studio</span> — review your assigned assessments and spaced-repetition decks.
-          </>
-        )}
       </p>
     </div>
   ) : null;
 
-  if (isTeacher) {
-    return (
-      <QuizGenerationProvider>
-        <div className="min-h-screen bg-[#F7F7F2] text-[#1C1C1C] selection:bg-cvsu-vibrant selection:text-cvsu-dark">
-          <header className="fixed inset-x-0 top-0 z-40 h-[72px] border-b border-white/10 bg-cvsu-dark text-white shadow-md">
-            <div className="flex h-full items-center justify-between px-4 sm:px-8">
-              <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={openMobileDrawer}
-                  aria-label="Open navigation menu"
-                  aria-expanded={isMobileNavOpen}
-                  aria-controls="faculty-mobile-drawer"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-white/90 transition-colors hover:bg-white/10 hover:text-cvsu-vibrant md:hidden cursor-pointer"
-                >
-                  <span className="flex w-5 flex-col gap-1.5" aria-hidden="true">
-                    <span className="h-0.5 w-full rounded-full bg-current" />
-                    <span className="h-0.5 w-full rounded-full bg-current" />
-                    <span className="h-0.5 w-full rounded-full bg-current" />
-                  </span>
-                </button>
-                <Link href="/studio" className="flex items-center gap-3 group shrink-0">
-                  <IconCvSU size={60} className="shrink-0 object-contain" />
-                  <p className="hidden text-[11px] font-medium text-white/60 sm:block">
-                    Cavite State University &bull; Faculty Studio
-                  </p>
-                </Link>
-              </div>
+  const navItems = isTeacher ? FACULTY_NAV_ITEMS : STUDENT_NAV_ITEMS;
+  const studioLabel = isTeacher ? "Faculty Studio" : "Student Studio";
+  const homeHref = isTeacher ? "/studio" : "/dashboard";
+  const drawerId = isTeacher ? "faculty-mobile-drawer" : "student-mobile-drawer";
 
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className="hidden text-right sm:block">
-                  <p className="text-xs font-bold leading-none text-white">{displayName}</p>
-                  <p className="mt-1 font-mono text-[11px] leading-none text-white/60">{user.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    router.push("/login");
-                  }}
-                  title="Sign Out"
-                  className="rounded-xl p-2 text-white/70 transition-all hover:scale-105 hover:bg-white/10 hover:text-cvsu-vibrant cursor-pointer"
-                >
-                  <IconLogOut size={18} />
-                </button>
-              </div>
-            </div>
-          </header>
+  const isNavItemActive = (href: string) => {
+    if (!isTeacher && href === "/dashboard") {
+      return pathname === "/dashboard" || pathname.startsWith("/quiz");
+    }
+    return pathname === href;
+  };
 
-          <dialog
-            ref={mobileDrawerRef}
-            id="faculty-mobile-drawer"
-            aria-label="Faculty Studio navigation"
-            onCancel={() => setIsMobileNavOpen(false)}
-            onClose={() => setIsMobileNavOpen(false)}
-            onClick={(event) => {
-              if (drawerSheetRef.current && !drawerSheetRef.current.contains(event.target as Node)) {
-                closeMobileDrawer();
-              }
-            }}
-            className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none border-0 bg-transparent p-0 backdrop:bg-black/50 md:hidden"
-          >
-            <div
-              ref={drawerSheetRef}
-              className="flex h-full w-[min(20rem,84vw)] flex-col justify-between bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] px-3 py-4 text-white shadow-2xl"
-            >
-              <div>
-                <div className="mb-4 flex items-center justify-between pb-4">
-                  <Link
-                    href={settingsHref}
-                    onClick={closeMobileDrawer}
-                    className="flex min-w-0 items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm"
-                  >
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
-                    >
-                      {avatarImage ? (
-                        <img
-                          src={avatarImage}
-                          alt={displayName}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span>{initials}</span>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
-                      <p className="truncate text-xs text-white/80">
-                        @{displayUsername}
-                      </p>
-                    </div>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={closeMobileDrawer}
-                    aria-label="Close navigation menu"
-                    autoFocus
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#0F3D24] hover:bg-white/10 font-bold text-sm cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <nav className="space-y-2" aria-label="Faculty Studio mobile navigation">
-                  {FACULTY_NAV_ITEMS.map((item) => {
-                    const isActive = pathname === item.href;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={isActive ? "page" : undefined}
-                        onClick={closeMobileDrawer}
-                        className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
-                          isActive
-                            ? "bg-[#77B56E] text-white shadow-xs"
-                            : "text-white/90 hover:bg-white/10 hover:text-white"
-                        }`}
-                      >
-                        <span className="w-6 text-center text-base" aria-hidden="true">
-                          {item.icon}
-                        </span>
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeMobileDrawer();
-                  logout();
-                  router.push("/login");
-                }}
-                className="mt-auto flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-white/90 transition-colors hover:text-white cursor-pointer"
-              >
-                <IconLogOut size={16} />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </dialog>
-
-          <aside
-            className={`fixed bottom-0 left-0 top-[72px] z-30 hidden bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] transition-[width] duration-300 md:block ${
-              isSidebarCollapsed ? "w-[76px]" : "w-64"
-            }`}
-          >
-            <div className="flex h-full flex-col px-3 py-4">
-              <button
-                type="button"
-                onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-                aria-label={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-                aria-expanded={!isSidebarCollapsed}
-                title={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-                className="mb-3 flex h-10 w-full items-center justify-end rounded-xl px-2 text-[#0F3D24] transition-colors hover:bg-white/10 cursor-pointer"
-              >
-                <span className="flex w-5 flex-col gap-1" aria-hidden="true">
-                  <span className="h-0.5 w-full rounded-full bg-current" />
-                  <span className="h-0.5 w-full rounded-full bg-current" />
-                  <span className="h-0.5 w-full rounded-full bg-current" />
-                </span>
-              </button>
-
-              {/* Top-of-Sidebar Faculty Profile Block */}
-              <Link
-                href={settingsHref}
-                title="Account & Profile Settings"
-                className={`mb-5 flex items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm transition hover:bg-[#194d32] ${
-                  isSidebarCollapsed ? "justify-center px-1 py-2" : ""
-                }`}
-              >
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
-                >
-                  {avatarImage ? (
-                    <img
-                      src={avatarImage}
-                      alt={displayName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span>{initials}</span>
-                  )}
-                </div>
-                {!isSidebarCollapsed && (
-                  <div className="min-w-0 leading-tight">
-                    <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
-                    <p className="truncate text-xs text-white/80">
-                      @{displayUsername}
-                    </p>
-                  </div>
-                )}
-              </Link>
-
-              <nav className="space-y-1.5" aria-label="Faculty Studio navigation">
-                {FACULTY_NAV_ITEMS.map((item) => {
-                  const isActive = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={isActive ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
-                        isActive
-                          ? "bg-[#77B56E] text-white shadow-xs"
-                          : "text-white/90 hover:bg-white/10 hover:text-white"
-                      }`}
-                    >
-                      <span className="w-6 text-center text-base" aria-hidden="true">
-                        {item.icon}
-                      </span>
-                      {!isSidebarCollapsed && <span>{item.label}</span>}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          </aside>
-
-          <main
-            className={`min-h-screen pt-[72px] transition-[padding] duration-300 ${
-              isSidebarCollapsed ? "md:pl-[76px]" : "md:pl-64"
-            }`}
-          >
-            <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-8 sm:pt-10">
-              <StudioGenerationBanner />
-              {greetingBlock}
-              {children}
-            </div>
-          </main>
-          <AIChatbot currentUser={user} />
-        </div>
-      </QuizGenerationProvider>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-[#F7F7F2] text-[#1C1C1C] selection:bg-cvsu-vibrant selection:text-cvsu-dark">
-      {/* Top Navbar Matching Faculty Studio */}
-      <header className="fixed inset-x-0 top-0 z-40 h-[72px] border-b border-white/10 bg-cvsu-dark text-white shadow-md">
-        <div className="flex h-full items-center justify-between px-4 sm:px-8">
-          <div className="flex items-center gap-2.5 shrink-0">
+  const shellContent = (
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Top Institutional Header */}
+      <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
+        <div className="flex h-full items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={openMobileDrawer}
               aria-label="Open navigation menu"
               aria-expanded={isMobileNavOpen}
-              aria-controls="student-mobile-drawer"
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-white/90 transition-colors hover:bg-white/10 hover:text-cvsu-vibrant md:hidden cursor-pointer"
+              aria-controls={drawerId}
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] md:hidden cursor-pointer"
             >
-              <span className="flex w-5 flex-col gap-1.5" aria-hidden="true">
-                <span className="h-0.5 w-full rounded-full bg-current" />
-                <span className="h-0.5 w-full rounded-full bg-current" />
-                <span className="h-0.5 w-full rounded-full bg-current" />
-              </span>
+              <IconMenu size={20} />
             </button>
 
-            <Link href="/dashboard" className="flex items-center gap-3 group shrink-0">
-              <IconCvSU size={65} className="shrink-0 object-contain" />
-              <p className="hidden text-[11px] font-medium text-white/60 sm:block">
-                Cavite State University &bull; Student Studio
-              </p>
+            <Link href={homeHref} className="flex items-center gap-3 shrink-0">
+              <IconCvSU size={40} className="shrink-0 object-contain" />
+              <div className="hidden sm:flex sm:items-center sm:gap-2">
+                <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                  QuizHero
+                </span>
+                <span className="text-[var(--border-default)]" aria-hidden="true">
+                  /
+                </span>
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  {studioLabel}
+                </span>
+              </div>
             </Link>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-bold leading-none text-white">{displayName}</p>
-              <p className="mt-1 font-mono text-[11px] leading-none text-white/60">{user.email}</p>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden text-right sm:block pr-1">
+              <p className="text-xs font-semibold leading-none text-[var(--text-primary)]">
+                {displayName}
+              </p>
+              <p className="mt-1 font-mono text-[11px] leading-none text-[var(--text-secondary)] tabular-nums">
+                {user.email}
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsJoinClassOpen(true)}
-              aria-label="Join a class"
-              title="Join a class"
-              className="rounded-xl p-2 text-white/80 transition-all hover:scale-105 hover:bg-white/10 hover:text-white cursor-pointer"
-            >
-              <IconPlus size={18} />
-            </button>
+
+            {!isTeacher && (
+              <button
+                type="button"
+                onClick={() => setIsJoinClassOpen(true)}
+                aria-label="Join a class"
+                title="Join a class"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
+              >
+                <IconPlus size={16} />
+                <span className="hidden sm:inline">Join Class</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
                 logout();
                 router.push("/login");
               }}
-              title="Sign Out"
-              className="rounded-xl p-2 text-white/70 transition-all hover:scale-105 hover:bg-white/10 hover:text-cvsu-vibrant cursor-pointer"
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-transparent text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-default)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <IconLogOut size={18} />
             </button>
@@ -555,18 +361,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
-      <JoinClassModal
-        open={isJoinClassOpen}
-        onClose={() => setIsJoinClassOpen(false)}
-        userName={displayName}
-        userEmail={user.email || ""}
-      />
+      {!isTeacher && (
+        <JoinClassModal
+          open={isJoinClassOpen}
+          onClose={() => setIsJoinClassOpen(false)}
+          userName={displayName}
+          userEmail={user.email || ""}
+        />
+      )}
 
-      {/* Mobile Drawer Matching Soft Sage Sidebar */}
+      {/* Mobile Navigation Drawer */}
       <dialog
         ref={mobileDrawerRef}
-        id="student-mobile-drawer"
-        aria-label="Student Studio navigation"
+        id={drawerId}
+        aria-label={`${studioLabel} navigation`}
         onCancel={() => setIsMobileNavOpen(false)}
         onClose={() => setIsMobileNavOpen(false)}
         onClick={(event) => {
@@ -574,22 +382,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             closeMobileDrawer();
           }
         }}
-        className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none border-0 bg-transparent p-0 backdrop:bg-black/50 md:hidden"
+        className="inset-0 m-0 h-dvh w-screen max-h-none max-w-none border-0 bg-transparent p-0 backdrop:bg-black/40 md:hidden"
       >
         <div
           ref={drawerSheetRef}
-          className="flex h-full w-[min(20rem,84vw)] flex-col justify-between bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] px-3 py-4 text-white shadow-2xl"
+          className="flex h-full w-[min(20rem,84vw)] flex-col justify-between border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-4 text-[var(--text-primary)] shadow-md"
         >
           <div>
-            <div className="mb-4 flex items-center justify-between pb-4">
+            <div className="mb-4 flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-default)]">
               <Link
                 href={settingsHref}
                 onClick={closeMobileDrawer}
-                className="flex min-w-0 items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-default)] px-3 py-2.5 text-[var(--text-primary)]"
               >
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
-                >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-default)] bg-[var(--brand-pine-tint)] text-xs font-semibold text-[var(--brand-pine-hover)]">
                   {avatarImage ? (
                     <img
                       src={avatarImage}
@@ -601,8 +407,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
-                  <p className="truncate text-xs text-white/80">
+                  <p className="truncate text-sm font-semibold leading-tight text-[var(--text-primary)]">
+                    {displayName}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-[var(--text-secondary)]">
                     @{displayUsername}
                   </p>
                 </div>
@@ -612,33 +420,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onClick={closeMobileDrawer}
                 aria-label="Close navigation menu"
                 autoFocus
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#0F3D24] hover:bg-white/10 font-bold text-sm cursor-pointer"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                ✕
+                <IconX size={18} />
               </button>
             </div>
 
-            <nav className="space-y-2" aria-label="Student Studio mobile navigation">
-              {STUDENT_NAV_ITEMS.map((item) => {
-                const isActive =
-                  item.href === "/dashboard"
-                    ? pathname === "/dashboard" || pathname.startsWith("/quiz")
-                    : pathname === item.href;
+            <nav className="space-y-1" aria-label={`${studioLabel} mobile navigation`}>
+              {navItems.map((item) => {
+                const isActive = isNavItemActive(item.href);
+                const NavIcon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     onClick={closeMobileDrawer}
-                    className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
+                    className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 ${
                       isActive
-                        ? "bg-[#77B56E] text-white shadow-xs"
-                        : "text-white/90 hover:bg-white/10 hover:text-white"
+                        ? "bg-[var(--brand-pine-tint)] font-semibold text-[var(--brand-pine-hover)]"
+                        : "font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <span className="w-6 text-center text-base" aria-hidden="true">
-                      {item.icon}
-                    </span>
+                    <NavIcon size={18} className="shrink-0" aria-hidden="true" />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -653,7 +457,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               logout();
               router.push("/login");
             }}
-            className="mt-auto flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-white/90 transition-colors hover:text-white cursor-pointer"
+            className="mt-auto flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <IconLogOut size={16} />
             <span>Sign Out</span>
@@ -661,39 +465,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </dialog>
 
-      {/* Left Soft Sage Sidebar Matching Faculty Studio */}
+      {/* Desktop Workbench Sidebar */}
       <aside
-        className={`fixed bottom-0 left-0 top-[72px] z-30 hidden bg-gradient-to-b from-[#498349] via-[#669B62] to-[#87B382] transition-[width] duration-300 md:block ${
-          isSidebarCollapsed ? "w-[76px]" : "w-64"
+        className={`fixed bottom-0 left-0 top-16 z-30 hidden border-r border-[var(--border-default)] bg-[var(--bg-surface)] transition-[width] duration-200 ease-out md:block ${
+          isSidebarCollapsed ? "w-[72px]" : "w-64"
         }`}
       >
         <div className="flex h-full flex-col px-3 py-4">
-          <button
-            type="button"
-            onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-            aria-label={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-            aria-expanded={!isSidebarCollapsed}
-            title={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-            className="mb-3 flex h-10 w-full items-center justify-end rounded-xl px-2 text-[#0F3D24] transition-colors hover:bg-white/10 cursor-pointer"
-          >
-            <span className="flex w-5 flex-col gap-1" aria-hidden="true">
-              <span className="h-0.5 w-full rounded-full bg-current" />
-              <span className="h-0.5 w-full rounded-full bg-current" />
-              <span className="h-0.5 w-full rounded-full bg-current" />
-            </span>
-          </button>
+          <div className="mb-3 flex items-center justify-between px-1">
+            {!isSidebarCollapsed && (
+              <span className="px-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)]">
+                Workspace
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+              aria-label={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
+              aria-expanded={!isSidebarCollapsed}
+              title={isSidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
+              className={`flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer ${
+                isSidebarCollapsed ? "mx-auto" : ""
+              }`}
+            >
+              {isSidebarCollapsed ? <IconPanelLeftOpen size={18} /> : <IconPanelLeftClose size={18} />}
+            </button>
+          </div>
 
-          {/* Top-of-Sidebar Student Profile Block */}
+          {/* Profile Block */}
           <Link
             href={settingsHref}
             title="Account & Profile Settings"
-            className={`mb-5 flex items-center gap-3 rounded-xl bg-[#1F5A3B] px-3.5 py-3 text-white shadow-sm transition hover:bg-[#194d32] ${
+            className={`mb-4 flex items-center gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--brand-pine)]/40 ${
               isSidebarCollapsed ? "justify-center px-1 py-2" : ""
             }`}
           >
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/10 font-syne text-xs font-bold text-white"
-            >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-default)] bg-[var(--brand-pine-tint)] text-xs font-semibold text-[var(--brand-pine-hover)]">
               {avatarImage ? (
                 <img
                   src={avatarImage}
@@ -706,35 +513,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             {!isSidebarCollapsed && (
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-sm font-semibold leading-tight text-white">{displayName}</p>
-                <p className="truncate text-xs text-white/80">
+                <p className="truncate text-sm font-semibold leading-tight text-[var(--text-primary)]">
+                  {displayName}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-secondary)]">
                   @{displayUsername}
                 </p>
               </div>
             )}
           </Link>
 
-          <nav className="space-y-1.5" aria-label="Student Studio navigation">
-            {STUDENT_NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/dashboard"
-                  ? pathname === "/dashboard" || pathname.startsWith("/quiz")
-                  : pathname === item.href;
+          <nav className="space-y-1" aria-label={`${studioLabel} navigation`}>
+            {navItems.map((item) => {
+              const isActive = isNavItemActive(item.href);
+              const NavIcon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={isSidebarCollapsed ? item.label : undefined}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold tracking-wide text-white transition-colors ${
+                  className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 ${
+                    isSidebarCollapsed ? "justify-center px-0" : ""
+                  } ${
                     isActive
-                      ? "bg-[#77B56E] text-white shadow-xs"
-                      : "text-white/90 hover:bg-white/10 hover:text-white"
+                      ? "bg-[var(--brand-pine-tint)] font-semibold text-[var(--brand-pine-hover)]"
+                      : "font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <span className="w-6 text-center text-base" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  {!isSidebarCollapsed && <span>{item.label}</span>}
+                  <NavIcon size={18} className="shrink-0" aria-hidden="true" />
+                  {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               );
             })}
@@ -744,11 +552,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Main Content Area */}
       <main
-        className={`min-h-screen pt-[72px] transition-[padding] duration-300 ${
-          isSidebarCollapsed ? "md:pl-[76px]" : "md:pl-64"
+        className={`min-h-screen pt-16 transition-[padding] duration-200 ease-out ${
+          isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-64"
         }`}
       >
         <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-8 sm:pt-10">
+          {isTeacher && <StudioGenerationBanner />}
           {greetingBlock}
           {children}
         </div>
@@ -757,4 +566,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <AIChatbot currentUser={user} />
     </div>
   );
+
+  if (isTeacher) {
+    return <QuizGenerationProvider>{shellContent}</QuizGenerationProvider>;
+  }
+
+  return shellContent;
 }

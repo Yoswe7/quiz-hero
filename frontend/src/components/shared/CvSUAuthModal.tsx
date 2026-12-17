@@ -2,9 +2,14 @@
 
 import { useState } from "react";
 import { UserRole, CvSUUser, AuthMode } from "@/types/quiz";
-import { authenticateCvSUGoogle, ApiError } from "@/lib/api";
+import {
+  authenticateCvSUGoogle,
+  authenticateLocalTestStudent,
+  authenticateLocalTestTeacher,
+  ApiError,
+} from "@/lib/api";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
-import { IconCvSU } from "@/components/icons";
+import { IconCvSU, IconX } from "@/components/icons";
 
 interface Props {
   initialRole?: UserRole;
@@ -29,6 +34,26 @@ export default function CvSUAuthModal({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [infoNotice, setInfoNotice] = useState("");
+
+  const localTestAuthEnabled =
+    process.env.NEXT_PUBLIC_ENABLE_LOCAL_TEST_AUTH === "true" ||
+    process.env.NODE_ENV !== "production";
+
+  const handleLocalTestLogin = async (role: "STUDENT" | "TEACHER") => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const authUser =
+        role === "TEACHER"
+          ? await authenticateLocalTestTeacher()
+          : await authenticateLocalTestStudent();
+      onLoginSuccess(authUser);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Local test login failed.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const executeAuth = async (
     credential: string,
@@ -107,23 +132,17 @@ export default function CvSUAuthModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      {/* Background Decorative Ambient Glows */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] bg-[#14532d]/20 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main SaaS Modal Container (#ffffff) */}
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden text-slate-900 mx-auto my-auto">
-        {/* Institutional Color Banner */}
-        <div className="h-2 bg-gradient-to-r from-[#14532d] via-[#14532d] to-[#eab308]" />
-
+      {/* Main Modal Container */}
+      <div className="relative w-full max-w-md bg-[var(--bg-surface)] rounded-xl shadow-lg border border-[var(--border-default)] overflow-hidden text-[var(--text-primary)] mx-auto my-auto modal-box-anim">
         {/* Close Button */}
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all text-xs font-bold hover:scale-105 cursor-pointer"
+            className="absolute top-4 right-4 z-20 w-9 h-9 rounded-lg bg-[var(--bg-subtle)] hover:bg-zinc-200 text-[var(--text-secondary)] flex items-center justify-center transition-colors cursor-pointer"
           >
-            ✕
+            <IconX size={16} />
           </button>
         )}
 
@@ -207,6 +226,24 @@ export default function CvSUAuthModal({
             </div>
           ) : (
             <div className="space-y-4">
+              {localTestAuthEnabled && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleLocalTestLogin("STUDENT")}
+                    className="min-h-[44px] w-full rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-warning-text)] transition-opacity hover:opacity-90 cursor-pointer"
+                  >
+                    Test Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLocalTestLogin("TEACHER")}
+                    className="min-h-[44px] w-full rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-warning-text)] transition-opacity hover:opacity-90 cursor-pointer"
+                  >
+                    Test Faculty
+                  </button>
+                </div>
+              )}
               {/* Sign Up Mode: Role Selector & Faculty Verification Code */}
               {authMode === "signup" && (
                 <div className="space-y-2.5">

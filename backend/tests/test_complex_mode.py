@@ -110,11 +110,11 @@ class ComplexModeTests(unittest.IsolatedAsyncioTestCase):
     def test_route_order_prioritizes_fast_providers_for_large_text_and_pdf_fallback(self):
         self.assertEqual(
             llm_router._route_order(is_large_text=True, is_image=False, is_pdf=False),
-            ["gemini", "openrouter", "groq", "nvidia", "gonkaro"],
+            ["gemini", "openrouter", "groq", "cerebras", "tokenrouter", "cloudflare", "nvidia", "gonkaro"],
         )
         self.assertEqual(
             llm_router._route_order(is_large_text=False, is_image=False, is_pdf=True, has_pdf_text=True),
-            ["gemini", "openrouter", "groq", "nvidia", "gonkaro"],
+            ["gemini", "openrouter", "groq", "cerebras", "tokenrouter", "cloudflare", "nvidia", "gonkaro"],
         )
         self.assertEqual(
             llm_router._route_order(is_large_text=False, is_image=False, is_pdf=True, has_pdf_text=False),

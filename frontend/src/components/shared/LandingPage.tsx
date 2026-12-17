@@ -139,7 +139,17 @@ export default function LandingPage({}: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-cvsu-dark text-white font-sans selection:bg-cvsu-vibrant selection:text-cvsu-dark antialiased overflow-x-hidden">
+    <div
+      style={
+        {
+          "--brand-pine": "#89964A",
+          "--brand-forest": "#0B3126",
+          "--brand-gold": "#FCE8B2",
+          "--brand-pine-tint": "#F1F4D6",
+        } as React.CSSProperties
+      }
+      className="min-h-screen bg-cvsu-dark text-white font-sans selection:bg-cvsu-vibrant selection:text-cvsu-dark antialiased overflow-x-hidden"
+    >
       
       {/* ========================================================================= */}
       {/* SECTION A: HERO SECTION (Dark Green Background: CvSU Dark)                 */}
@@ -281,14 +291,6 @@ export default function LandingPage({}: Props) {
             animate="visible"
             className="lg:col-span-6 space-y-6 sm:space-y-8"
           >
-            {/* Pill Tag */}
-            <motion.div variants={itemFadeUp} className="inline-flex">
-              <span className="px-3 py-1.5 rounded-full bg-cvsu-vibrant text-cvsu-dark font-bold text-xs tracking-tight shadow-sm flex items-center gap-2">
-                <IconSparkles className="w-3.5 h-3.5" />
-                <span>Institutional AI Assessment, Reimagined</span>
-              </span>
-            </motion.div>
-
             {/* Massive H1 Headline */}
             <motion.h1
               variants={itemFadeUp}
@@ -484,13 +486,6 @@ export default function LandingPage({}: Props) {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }}
             className="space-y-6"
           >
-            {/* Section Tag */}
-            <div className="inline-flex">
-              <span className="px-4 py-1.5 rounded-full bg-cvsu-light text-cvsu-green border border-cvsu-green/30 font-bold text-xs tracking-tight shadow-xs">
-                Curriculum-Aligned AI Assessment
-              </span>
-            </div>
-
             {/* Massive Bold Statement */}
             <h2 className="font-syne text-2xl sm:text-3xl lg:text-4xl tracking-tight text-[#1C1C1C] leading-[1.15]">
               Generate quizzes for Imus Campus students, evaluate responses in real-time, and track institutional mastery.
@@ -543,12 +538,6 @@ export default function LandingPage({}: Props) {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }}
             className="lg:col-span-5 space-y-6"
           >
-            <div className="inline-flex">
-              <span className="px-4 py-1.5 rounded-full bg-cvsu-green text-white font-bold text-xs tracking-tight">
-                Multimodal AI Assessment Studio
-              </span>
-            </div>
-
             <h3 className="font-syne text-2xl sm:text-3xl lg:text-4xl tracking-tight text-cvsu-vibrant leading-tight">
               Every format, already mastered.
             </h3>
@@ -589,10 +578,6 @@ export default function LandingPage({}: Props) {
                   <h4 className="font-syne text-base text-[#1C1C1C]">Interactive Assessment Preview</h4>
                   <p className="text-xs text-stone-500">Try answering this live sample question</p>
                 </div>
-                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-cvsu-light text-cvsu-green border border-cvsu-green/30 text-xs font-mono font-semibold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-cvsu-green animate-pulse" />
-                  Live Runner
-                </span>
               </div>
 
               {/* Sample Question Box */}
@@ -693,11 +678,6 @@ export default function LandingPage({}: Props) {
             transition={{ duration: 0.6 }}
             className="text-center space-y-4 max-w-2xl mx-auto"
           >
-            <div className="inline-flex">
-              <span className="px-4 py-1.5 rounded-full bg-cvsu-vibrant text-cvsu-dark font-bold text-xs tracking-tight">
-                Institutional Gradebook & Analytics
-              </span>
-            </div>
             <h3 className="font-syne text-2xl sm:text-3xl lg:text-4xl tracking-tight text-cvsu-gold leading-tight">
               Real-Time Class Performance
             </h3>
@@ -804,10 +784,6 @@ export default function LandingPage({}: Props) {
             transition={{ duration: 0.6 }}
             className="space-y-6"
           >
-            <span className="px-4 py-1.5 rounded-full bg-cvsu-vibrant text-cvsu-dark font-bold text-xs tracking-tight">
-              Ready to Upgrade Your Classroom?
-            </span>
-
             <h2 className="font-syne text-xl sm:text-3xl lg:text-6xl tracking-tight text-white leading-tight">
               Finals are coming. This time, be ready.
             </h2>

@@ -84,6 +84,9 @@ async def _build_responses(
     db: AsyncSession,
     items: list[ReviewItem],
     student_email: str,
+    *,
+    skip_unresolved: bool = False,
+    limit: int | None = None,
 ) -> list[ReviewItemOut]:
     if not items:
         return []
@@ -147,6 +150,9 @@ async def _build_responses(
                             submission, question.question_text
                         )
 
+        if skip_unresolved and not prompt:
+            continue
+
         responses.append(
             ReviewItemOut(
                 id=item.id,
@@ -162,6 +168,8 @@ async def _build_responses(
                 next_review_at=item.next_review_at,
             )
         )
+        if limit is not None and len(responses) >= limit:
+            break
 
     return responses
 
@@ -174,11 +182,17 @@ async def list_due_reviews(
     include_all: bool = Query(default=False),
 ):
     items = (
-        await get_all_items(db, current_user.email, limit)
+        await get_all_items(db, current_user.email, limit=None)
         if include_all
-        else await get_due_items(db, current_user.email, limit)
+        else await get_due_items(db, current_user.email, limit=None)
     )
-    return await _build_responses(db, items, current_user.email)
+    return await _build_responses(
+        db,
+        items,
+        current_user.email,
+        skip_unresolved=True,
+        limit=limit,
+    )
 
 
 @router.get("/items", response_model=list[ReviewItemOut])
@@ -187,8 +201,14 @@ async def list_all_review_items(
     current_user: User = Depends(require_student),
     limit: int = Query(default=100, ge=1, le=500),
 ):
-    items = await get_all_items(db, current_user.email, limit)
-    return await _build_responses(db, items, current_user.email)
+    items = await get_all_items(db, current_user.email, limit=None)
+    return await _build_responses(
+        db,
+        items,
+        current_user.email,
+        skip_unresolved=True,
+        limit=limit,
+    )
 
 
 @router.post("/items", response_model=ReviewItemOut)

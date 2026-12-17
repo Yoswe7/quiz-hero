@@ -37,8 +37,13 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     NVIDIA_API_KEY: str = ""
     GONKARO_API_KEY: str = ""
+    CEREBRAS_API_KEY: str = ""
+    CEREBRAS_BASE_URL: str = "https://api.cerebras.ai/v1"
+    TOKENROUTER_API_KEY: str = ""
+    TOKENROUTER_BASE_URL: str = "https://api.tokenrouter.com/v1"
     CLOUDFLARE_ACCOUNT_ID: str = ""
     CLOUDFLARE_API_TOKEN: str = ""
+    CLOUDFLARE_API_KEY: str = ""
     # flash-lite was measured faster for generation (1.6s) than flash 3.8
     # (7-70s); putting it first cuts time-to-first-token in the main chain.
     GEMINI_GENERATION_MODELS: list[str] = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
@@ -91,6 +96,25 @@ class Settings(BaseSettings):
     GONKARO_GENERATION_MODELS: list[str] = ["zai-org/GLM-5.3-Flash"]
     GONKARO_GRADING_MODELS: list[str] = ["zai-org/GLM-5.3-Flash"]
     GONKARO_CHAT_MODELS: list[str] = ["zai-org/GLM-5.3-Flash"]
+    CEREBRAS_GENERATION_MODELS: list[str] = ["gpt-oss-120b", "qwen-3.8-27b"]
+    CEREBRAS_GRADING_MODELS: list[str] = ["gpt-oss-120b", "qwen-3.8-27b"]
+    CEREBRAS_CHAT_MODELS: list[str] = ["gpt-oss-120b", "qwen-3.8-27b"]
+    CEREBRAS_VISION_MODELS: list[str] = ["qwen-3.8-27b", "gpt-oss-120b"]
+    TOKENROUTER_GENERATION_MODELS: list[str] = ["deepseek/deepseek-v4.1-flash-1017-free"]
+    TOKENROUTER_GRADING_MODELS: list[str] = ["deepseek/deepseek-v4.1-flash-1017-free"]
+    TOKENROUTER_CHAT_MODELS: list[str] = ["deepseek/deepseek-v4.1-flash-1017-free"]
+    CLOUDFLARE_GENERATION_MODELS: list[str] = [
+        "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "@cf/meta/llama-3.1-8b-instruct-fast",
+    ]
+    CLOUDFLARE_GRADING_MODELS: list[str] = [
+        "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "@cf/meta/llama-3.1-8b-instruct-fast",
+    ]
+    CLOUDFLARE_CHAT_MODELS: list[str] = [
+        "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "@cf/meta/llama-3.1-8b-instruct-fast",
+    ]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -150,6 +174,22 @@ GONKARO_MODELS = {
     "generation": settings.GONKARO_GENERATION_MODELS,
     "grading": settings.GONKARO_GRADING_MODELS,
     "chat": settings.GONKARO_CHAT_MODELS,
+}
+CEREBRAS_MODELS = {
+    "generation": settings.CEREBRAS_GENERATION_MODELS,
+    "grading": settings.CEREBRAS_GRADING_MODELS,
+    "chat": settings.CEREBRAS_CHAT_MODELS,
+    "vision": settings.CEREBRAS_VISION_MODELS,
+}
+TOKENROUTER_MODELS = {
+    "generation": settings.TOKENROUTER_GENERATION_MODELS,
+    "grading": settings.TOKENROUTER_GRADING_MODELS,
+    "chat": settings.TOKENROUTER_CHAT_MODELS,
+}
+CLOUDFLARE_MODELS = {
+    "generation": settings.CLOUDFLARE_GENERATION_MODELS,
+    "grading": settings.CLOUDFLARE_GRADING_MODELS,
+    "chat": settings.CLOUDFLARE_CHAT_MODELS,
 }
 
 # Client setup is lazy per call site; nothing runs at import time except the

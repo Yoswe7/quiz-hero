@@ -1,7 +1,7 @@
 "use client";
 
 import { AnswerDetail } from "@/types/quiz";
-import { IconCheckCircle, IconXCircle, IconArrowRight } from "@/components/icons";
+import { IconCheckCircle, IconXCircle, IconArrowRight, IconShieldCheck } from "@/components/icons";
 
 interface Props {
   topic: string;
@@ -25,7 +25,7 @@ export default function ResultsScreen({
   onSubmitAndContinue,
 }: Props) {
   const isPassed = percentage >= 70;
-  
+
   const getLetterGrade = (p: number) => {
     if (p >= 95) return "1.00 (Excellent)";
     if (p >= 90) return "1.25 (Very Good)";
@@ -40,91 +40,126 @@ export default function ResultsScreen({
   };
 
   return (
-    <div className="view-transition space-y-8">
-      {/* Assessment Performance Card in Fresh Academic Green */}
-      <div className="p-8 bg-cvsu-dark border border-cvsu-vibrant/30 rounded-3xl text-center space-y-4 text-white shadow-xl">
-        <div className="inline-flex items-center justify-center px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cvsu-vibrant text-cvsu-dark shadow-xs">
-          CvSU Assessment Evaluation
+    <div className="view-transition space-y-6">
+      {/* Assessment Summary Card */}
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--brand-forest)] p-6 sm:p-8 text-white space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-white/75">
+              CvSU Assessment Evaluation
+            </p>
+            <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-white sm:text-2xl">
+              {topic}
+            </h2>
+          </div>
+
+          <span
+            className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs font-semibold tabular-nums ${
+              isPassed
+                ? "border-[var(--brand-gold)]/50 bg-[var(--brand-gold)] text-[#18181B]"
+                : "border-red-300/40 bg-red-500/20 text-red-100"
+            }`}
+          >
+            {getLetterGrade(percentage)}
+          </span>
         </div>
-        
-        <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">{topic}</h2>
-        
-        <div className="flex items-center justify-center gap-6 sm:gap-10 py-3">
+
+        <div className="grid grid-cols-2 gap-4 border-t border-white/15 pt-5 sm:grid-cols-3">
           <div>
-            <span className="text-4xl sm:text-5xl font-black text-cvsu-vibrant font-mono">{percentage}%</span>
-            <p className="text-xs text-white/70 font-medium mt-1">Calculated Score</p>
+            <div className="font-mono text-3xl font-semibold text-[var(--brand-gold)] tabular-nums sm:text-4xl">
+              {percentage}%
+            </div>
+            <p className="mt-1 text-xs text-white/75">Calculated Score</p>
           </div>
-          <div className="h-12 w-px bg-white/20" />
+
           <div>
-            <span className="text-4xl sm:text-5xl font-black text-white font-mono">{score} / {totalQuestions}</span>
-            <p className="text-xs text-white/70 font-medium mt-1">Score after deductions</p>
+            <div className="font-mono text-3xl font-semibold text-white tabular-nums sm:text-4xl">
+              {score} / {totalQuestions}
+            </div>
+            <p className="mt-1 text-xs text-white/75">Score After Deductions</p>
           </div>
-          <div className="h-12 w-px bg-white/20" />
-          <div>
-            <span className={`text-xs font-extrabold px-3 py-1.5 rounded-full border ${
-              isPassed ? "bg-cvsu-vibrant text-cvsu-dark border-cvsu-vibrant" : "bg-red-500/20 text-red-200 border-red-400/40"
-            }`}>
-              {getLetterGrade(percentage)}
-            </span>
-            <p className="text-xs text-white/70 font-medium mt-1.5">Institutional Rating</p>
+
+          <div className="col-span-2 sm:col-span-1">
+            <div className="font-mono text-3xl font-semibold text-white tabular-nums sm:text-4xl">
+              {tabSwitchCount}
+            </div>
+            <p className="mt-1 text-xs text-white/75">Tab Switches Logged</p>
           </div>
         </div>
       </div>
 
       {tabSwitchCount > 0 && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="status">
-          <p className="font-bold">
-            Score deducted due to tab switching: {integrityPenaltyPoints} percentage points.
-          </p>
-          <p className="mt-1 text-xs">
-            {tabSwitchCount} browser visibility event{tabSwitchCount === 1 ? "" : "s"} recorded during this timed assessment.
-          </p>
+        <div
+          className="flex items-start gap-3 rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3.5 text-sm text-[var(--status-danger-text)]"
+          role="status"
+        >
+          <IconShieldCheck size={18} className="mt-0.5 shrink-0" />
+          <div>
+            <p className="font-semibold tabular-nums">
+              Score deducted due to tab switching: {integrityPenaltyPoints} percentage points.
+            </p>
+            <p className="mt-0.5 text-xs tabular-nums">
+              {tabSwitchCount} browser visibility event{tabSwitchCount === 1 ? "" : "s"} recorded during this timed assessment.
+            </p>
+          </div>
         </div>
       )}
 
-      {/* Question by Question Review */}
-      <div className="space-y-4">
-        <h3 className="text-xs font-bold text-stone-700 uppercase tracking-wider">
-          Detailed Item Review ({answers.length} Items)
-        </h3>
+      {/* Question-by-Question Review */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+            Detailed Item Review
+          </h3>
+          <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+            {answers.length} {answers.length === 1 ? "item" : "items"}
+          </span>
+        </div>
 
-        <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+        <div className="space-y-3">
           {answers.map((a, idx) => (
             <div
               key={idx}
-              className={`p-5 rounded-2xl border text-xs leading-relaxed transition-all ${
+              className={`rounded-xl border p-4 sm:p-5 text-sm leading-relaxed transition-colors duration-150 ${
                 a.is_correct
-                  ? "bg-white border-stone-200 hover:border-cvsu-green"
-                  : "bg-red-50/40 border-red-200"
+                  ? "border-[var(--border-default)] bg-[var(--bg-surface)]"
+                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]/45"
               }`}
             >
-              <div className="flex items-start gap-3.5">
-                <div className="shrink-0 mt-0.5">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 shrink-0">
                   {a.is_correct ? (
-                    <IconCheckCircle size={18} className="text-cvsu-green" />
+                    <IconCheckCircle size={18} className="text-[var(--brand-pine)]" />
                   ) : (
-                    <IconXCircle size={18} className="text-red-600" />
+                    <IconXCircle size={18} className="text-[var(--status-danger-text)]" />
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <p className="font-bold text-[#1C1C1C] text-sm">
-                    {idx + 1}. {a.question}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
+                    <span className="font-mono text-[var(--text-secondary)] tabular-nums">
+                      {idx + 1}.{" "}
+                    </span>
+                    {a.question}
                   </p>
 
-                  {!a.is_correct && (
-                    <p className="text-red-700 font-semibold">
-                      Your Response: <span className="font-bold">{a.user_answer}</span>
+                  <div className="space-y-1 text-xs sm:text-sm">
+                    {!a.is_correct && (
+                      <p className="text-[var(--status-danger-text)]">
+                        <span className="font-medium">Your response: </span>
+                        <span className="font-semibold">{a.user_answer || "No answer recorded"}</span>
+                      </p>
+                    )}
+
+                    <p className="text-[var(--brand-pine-hover)]">
+                      <span className="font-medium">Verified answer: </span>
+                      <span className="font-semibold">{a.correct_answer}</span>
                     </p>
-                  )}
-
-                  <p className="text-cvsu-green font-semibold">
-                    Verified Correct Answer: <span className="font-bold">{a.correct_answer}</span>
-                  </p>
+                  </div>
 
                   {a.ai_feedback && !a.ai_feedback.startsWith("Correct") && (
-                    <div className="p-3 bg-[#F7F7F2] border border-stone-200 rounded-xl text-stone-600 mt-2">
-                      <span className="font-bold text-stone-700">Evaluation Note: </span>
+                    <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <span className="font-semibold text-[var(--text-primary)]">Evaluation note: </span>
                       {a.ai_feedback}
                     </div>
                   )}
@@ -139,10 +174,10 @@ export default function ResultsScreen({
       <button
         type="button"
         onClick={onSubmitAndContinue}
-        className="w-full bg-cvsu-green hover:bg-cvsu-dark text-white font-extrabold py-4 px-8 rounded-full text-sm sm:text-base transition-all shadow-lg hover:shadow-xl btn-tactile hover:-translate-y-0.5 flex items-center justify-center gap-2.5 cursor-pointer group border border-cvsu-vibrant/30"
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-lg bg-[var(--brand-pine)] px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer sm:text-base"
       >
-        <span>Submit Score to Academic Record & Return</span>
-        <IconArrowRight size={16} className="text-cvsu-vibrant group-hover:translate-x-1 transition-transform duration-200" />
+        <span>Save to Academic Record &amp; Return</span>
+        <IconArrowRight size={16} />
       </button>
     </div>
   );

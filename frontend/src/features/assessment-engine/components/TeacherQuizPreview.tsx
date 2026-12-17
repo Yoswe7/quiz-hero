@@ -14,20 +14,19 @@ interface Props {
 export default function TeacherQuizPreview({ topic, questions, quizType, onBack }: Props) {
   return (
     <div className="space-y-6 print:space-y-0">
-      <div className="flex flex-col gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-start sm:justify-between print:hidden">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-default)] pb-5 sm:flex-row sm:items-start sm:justify-between print:hidden">
         <div>
-          <p className="text-sm font-semibold text-cvsu-green">Teacher preview</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#1C1C1C]">{topic}</h2>
-          <p className="mt-1 text-sm text-stone-600">
-            {questions.length} questions · {quizType}
+          <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">{topic}</h2>
+          <p className="mt-1 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+            {questions.length} {questions.length === 1 ? "question" : "questions"} &middot; {quizType}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {onBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-xs transition-colors hover:border-cvsu-green hover:text-cvsu-green flex items-center gap-1.5 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
               <IconArrowLeft size={15} />
               <span>Back to Studio</span>
@@ -35,7 +34,7 @@ export default function TeacherQuizPreview({ topic, questions, quizType, onBack 
           ) : (
             <Link
               href="/studio"
-              className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-xs transition-colors hover:border-cvsu-green hover:text-cvsu-green flex items-center gap-1.5 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
               <IconArrowLeft size={15} />
               <span>Back to Studio</span>
@@ -44,16 +43,16 @@ export default function TeacherQuizPreview({ topic, questions, quizType, onBack 
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-xs transition-colors hover:border-cvsu-green hover:text-cvsu-green cursor-pointer"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
-            Print test paper
+            Print Test Paper
           </button>
         </div>
       </div>
 
-      <article className="bg-white px-1 py-2 text-[#1C1C1C] sm:px-8 sm:py-6 print:px-0 print:py-0">
-        <header className="border-b-2 border-[#1C1C1C] pb-5 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em]">Cavite State University - Imus Campus</p>
+      <article className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-6 text-[var(--text-primary)] sm:px-8 print:border-0 print:px-0 print:py-0">
+        <header className="border-b-2 border-[var(--text-primary)] pb-5 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em]">Cavite State University – Imus Campus</p>
           <h1 className="mt-2 text-xl font-bold uppercase tracking-wide">{topic}</h1>
           <p className="mt-1 text-sm text-stone-600">{quizType} Assessment</p>
           <div className="mt-6 grid grid-cols-2 gap-6 text-left text-sm sm:grid-cols-3">
@@ -89,23 +88,23 @@ export default function TeacherQuizPreview({ topic, questions, quizType, onBack 
         </section>
       </article>
 
-      <section className="break-before-page border-t-2 border-stone-300 pt-7 print:mt-12">
-        <div className="mb-5">
-          <p className="text-sm font-semibold text-cvsu-green">Teacher-only reference</p>
-          <h2 className="mt-1 text-xl font-bold text-[#1C1C1C]">Answer key</h2>
+      <section className="break-before-page border-t border-[var(--border-default)] pt-6 print:mt-12">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Answer Key (Faculty Reference)</h2>
         </div>
         <ol className="grid gap-3 text-sm sm:grid-cols-2">
           {questions.map((question, index) => (
-            <li key={`answer-${question.question}-${index}`} className="break-inside-avoid rounded-lg border border-stone-200 px-3 py-2">
-              <span className="font-semibold">{index + 1}. Answer:</span> {question.answer}
+            <li key={`answer-${question.question}-${index}`} className="break-inside-avoid rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2.5">
+              <span className="font-mono font-semibold text-[var(--text-secondary)] tabular-nums">{index + 1}. </span>
+              <span className="font-semibold text-[var(--brand-pine-hover)]">Answer:</span> {question.answer}
               {question.explanation && (
-                <p className="mt-1 text-stone-600">
-                  <span className="font-semibold">Explanation:</span> {question.explanation}
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  <span className="font-semibold text-[var(--text-primary)]">Explanation:</span> {question.explanation}
                 </p>
               )}
               {question.grading_rubric && (
-                <p className="mt-1 text-stone-600">
-                  <span className="font-semibold">Grading rubric:</span> {question.grading_rubric}
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  <span className="font-semibold text-[var(--text-primary)]">Grading rubric:</span> {question.grading_rubric}
                 </p>
               )}
             </li>

@@ -41,7 +41,7 @@ export default function Home() {
   };
 
   if (!isLoaded || user) {
-    return <div className="min-h-screen bg-[#F7F7F2]" />;
+    return <div className="min-h-screen bg-[var(--bg-canvas)]" />;
   }
 
   return (

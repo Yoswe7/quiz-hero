@@ -1,4 +1,5 @@
 from typing import AsyncGenerator
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import event
@@ -11,19 +12,43 @@ from app.core.security import decode_access_token
 from app.models.user import User, UserRole
 from app.crud.crud_user import get_user_by_email
 
-if settings.DATABASE_URL.startswith("sqlite"):
-    engine = create_async_engine(
-        settings.DATABASE_URL,
-        echo=False,
-        future=True,
-        connect_args={"check_same_thread": False, "timeout": 15.0}
-    )
-else:
-    engine = create_async_engine(
-        settings.DATABASE_URL,
-        echo=False,
-        future=True,
-    )
+def _prepare_async_db_url(raw_url: str) -> tuple[str, dict]:
+    """Normalize Postgres URLs for SQLAlchemy + asyncpg (e.g. Neon/Supabase)."""
+    if raw_url.startswith("sqlite"):
+        return raw_url, {"check_same_thread": False, "timeout": 15.0}
+
+    url = raw_url
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+
+    parts = urlsplit(url)
+    query_pairs = parse_qsl(parts.query, keep_blank_values=True)
+    connect_args: dict = {}
+    filtered_pairs: list[tuple[str, str]] = []
+    for k, v in query_pairs:
+        kl = k.lower()
+        if kl == "sslmode":
+            if v.lower() not in {"disable", "false", "0"}:
+                connect_args["ssl"] = "require"
+        elif kl == "channel_binding":
+            continue
+        else:
+            filtered_pairs.append((k, v))
+
+    clean_url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(filtered_pairs), parts.fragment))
+    return clean_url, connect_args
+
+
+_db_url, _db_connect_args = _prepare_async_db_url(settings.DATABASE_URL)
+engine = create_async_engine(
+    _db_url,
+    echo=False,
+    future=True,
+    pool_pre_ping=True,
+    connect_args=_db_connect_args,
+)
 
 if settings.DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine.sync_engine, "connect")

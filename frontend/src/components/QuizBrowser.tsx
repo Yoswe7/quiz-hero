@@ -14,6 +14,7 @@ import {
   IconMessage,
   IconSparkles,
   IconAssessmentIllustration,
+  IconClock,
 } from "@/components/icons";
 
 interface Props {
@@ -22,11 +23,11 @@ interface Props {
 }
 
 const FORMAT_ICONS: Record<QuizType, React.ReactNode> = {
-  "Multiple Choice": <IconList size={14} className="text-cvsu-green" />,
-  "True or False": <IconToggle size={14} className="text-cvsu-green" />,
-  "Identification": <IconEdit size={14} className="text-cvsu-green" />,
-  "Open Ended": <IconMessage size={14} className="text-cvsu-green" />,
-  "Mixed Assessment": <IconSparkles size={14} className="text-cvsu-green" />,
+  "Multiple Choice": <IconList size={14} className="text-[var(--brand-pine)]" />,
+  "True or False": <IconToggle size={14} className="text-[var(--brand-pine)]" />,
+  "Identification": <IconEdit size={14} className="text-[var(--brand-pine)]" />,
+  "Open Ended": <IconMessage size={14} className="text-[var(--brand-pine)]" />,
+  "Mixed Assessment": <IconSparkles size={14} className="text-[var(--brand-pine)]" />,
 };
 
 export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
@@ -40,22 +41,24 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
   };
 
   return (
-    <div className="view-transition space-y-10">
+    <div className="view-transition space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-7 border-b border-stone-200">
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-default)] pb-5 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold text-cvsu-green mb-2">Your learning space</p>
-          <h2 className="font-syne text-2xl sm:text-3xl tracking-tight text-[#1C1C1C]">Ready for your next check-in?</h2>
-          <p className="text-sm text-stone-600 mt-2 max-w-xl leading-relaxed">
-            Choose an assessment below. Work at your own pace and use the review afterward to see what to revisit.
+          <h2 className="text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:text-xl">
+            Assigned Assessments
+          </h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            Select an assessment to begin. Review your answers and explanations after submitting.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           <button
             type="button"
             onClick={loadQuizzes}
             disabled={isLoading}
-            className="px-4 py-2 bg-[#F7F7F2] hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs btn-tactile hover:-translate-y-0.5 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer"
           >
             <IconRefresh size={14} className={isLoading ? "animate-spin" : ""} />
             <span>Refresh</span>
@@ -63,47 +66,54 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
           <button
             type="button"
             onClick={onViewGrades}
-            className="px-5 py-2 bg-cvsu-dark hover:bg-cvsu-green text-white rounded-full text-xs font-bold transition-all flex items-center gap-2 shadow-md btn-tactile hover:-translate-y-0.5 cursor-pointer border border-cvsu-green/30"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[var(--brand-pine)] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--brand-pine-hover)] cursor-pointer"
           >
-            <IconBarChart size={14} className="text-cvsu-vibrant" />
-            <span>See my progress</span>
+            <IconBarChart size={14} />
+            <span>View Gradebook</span>
           </button>
         </div>
       </div>
 
-      {/* List / Skeletons / Illustrated Empty State */}
+      {/* List / Skeletons / Empty State */}
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="skeleton h-24 w-full rounded-3xl" />
+            <div key={i} className="skeleton h-24 w-full rounded-xl" />
           ))}
         </div>
       ) : quizzes.length === 0 ? (
-        <div className="p-12 text-center bg-[#F7F7F2]/60 border border-dashed border-stone-300 rounded-2xl space-y-3 view-transition">
+        <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] p-10 text-center space-y-3 view-transition">
           <div className="flex justify-center">
-            <IconAssessmentIllustration size={80} className="drop-shadow-xs hover:scale-105 transition-transform" />
+            <IconAssessmentIllustration size={72} />
           </div>
-          <h3 className="font-syne text-base text-[#1C1C1C]">Nothing is waiting for you yet</h3>
-          <p className="text-sm text-stone-600 max-w-sm mx-auto leading-relaxed">
-            Your instructor has not published an assessment. You can check again later.
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
+            No assessments assigned yet
+          </h3>
+          <p className="mx-auto max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
+            When an instructor publishes an assessment for your class, it will appear here.
           </p>
           <div className="pt-2">
             <button
               type="button"
               onClick={loadQuizzes}
-              className="px-5 py-2.5 bg-white hover:bg-[#F7F7F2] border border-stone-300 text-xs font-bold text-cvsu-green rounded-full transition-all inline-flex items-center gap-2 shadow-xs btn-tactile hover:-translate-y-0.5 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--brand-pine)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] cursor-pointer"
             >
-              <IconRefresh size={13} />
+              <IconRefresh size={14} />
               <span>Check again</span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {quizzes.map((quiz) => {
             const availabilityStatus = quiz.availability_status ?? "available";
             const isNotAvailable = availabilityStatus !== "available";
             const isLocked = Boolean(quiz.retake_locked) || isNotAvailable;
+            const courseParts = [
+              quiz.course_code,
+              quiz.class_section ? `Section ${quiz.class_section}` : null,
+            ].filter(Boolean);
+
             return (
               <button
                 key={quiz.id}
@@ -113,41 +123,48 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
                 onClick={() => {
                   if (!isLocked) onSelectQuiz(quiz.id);
                 }}
-                className={`w-full text-left p-5 sm:p-6 bg-white border rounded-2xl transition-all duration-200 flex items-center justify-between gap-4 group shadow-sm ${
+                className={`group flex min-h-[44px] w-full items-center justify-between gap-4 rounded-xl border p-4 text-left transition-colors duration-150 sm:p-5 ${
                   isLocked
-                    ? "border-stone-200 opacity-80 cursor-not-allowed bg-[#F7F7F2]/50"
-                    : "hover:bg-[#F7F7F2]/60 border-stone-200 hover:border-cvsu-green cursor-pointer hover:shadow-md"
+                    ? "cursor-not-allowed border-[var(--border-default)] bg-[var(--bg-subtle)]/70 opacity-80"
+                    : "cursor-pointer border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--brand-pine)] hover:bg-[var(--bg-subtle)]/40"
                 }`}
               >
                 <div className="min-w-0 flex-1 space-y-2.5">
-                  <p className={`text-base sm:text-lg font-semibold text-[#1C1C1C] transition-colors truncate tracking-tight ${isLocked ? "" : "group-hover:text-cvsu-green"}`}>
-                    {quiz.topic}
-                  </p>
-                  
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p
+                      className={`truncate text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)] transition-colors duration-150 ${
+                        isLocked ? "" : "group-hover:text-[var(--brand-pine-hover)]"
+                      }`}
+                    >
+                      {quiz.topic}
+                    </p>
+                  </div>
+
+                  {/* Primary Status & Format Pills */}
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cvsu-light text-cvsu-green font-bold border border-cvsu-green/30">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-2.5 py-0.5 font-medium text-[var(--brand-pine-hover)]">
                       {FORMAT_ICONS[quiz.quiz_type]}
                       <span>{quiz.quiz_type}</span>
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-cvsu-green/30 bg-cvsu-light px-3 py-1 text-[11px] font-bold text-cvsu-green">
-                      Verified &amp; Published
-                    </span>
+
                     {availabilityStatus === "upcoming" && (
-                      <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800">
-                        Available from {formatManilaDateTime(quiz.available_from)}
+                      <span className="inline-flex items-center rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-0.5 font-medium text-[var(--status-warning-text)] tabular-nums">
+                        Opens {formatManilaDateTime(quiz.available_from)}
                       </span>
                     )}
+
                     {availabilityStatus === "closed" && (
-                      <span className="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-700">
-                        Deadline passed
+                      <span className="inline-flex items-center rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 font-medium text-[var(--status-danger-text)]">
+                        Closed
                       </span>
                     )}
+
                     {quiz.is_completed && (
                       <span
-                        className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold ${
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-medium tabular-nums ${
                           isLocked
-                            ? "border-stone-300 bg-stone-100 text-stone-700"
-                            : "border-blue-200 bg-blue-50 text-blue-700"
+                            ? "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                            : "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
                         }`}
                       >
                         {isLocked
@@ -155,55 +172,67 @@ export default function QuizBrowser({ onSelectQuiz, onViewGrades }: Props) {
                           : `Completed · Retake Available (${quiz.attempts_used ?? 1} attempt${(quiz.attempts_used ?? 1) === 1 ? "" : "s"})`}
                       </span>
                     )}
-                    
-                    <span className="text-stone-500 font-medium font-mono text-xs">
-                      {quiz.question_count} questions
+                  </div>
+
+                  {/* Clean Tabular Metadata Row */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
+                    <span className="font-mono font-medium text-[var(--text-primary)] tabular-nums">
+                      {quiz.question_count} {quiz.question_count === 1 ? "question" : "questions"}
                     </span>
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
-                      quiz.question_time_limit_seconds
-                        ? "border-stone-300 bg-[#F7F7F2] text-stone-600"
-                        : "border-dashed border-stone-200 text-stone-400"
-                    }`}>
-                      {quiz.question_time_limit_seconds ? `${quiz.question_time_limit_seconds}s per question` : "Untimed"}
+                    <span aria-hidden="true">&bull;</span>
+                    <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                      <IconClock size={13} />
+                      {quiz.question_time_limit_seconds
+                        ? `${quiz.question_time_limit_seconds}s / question`
+                        : "Untimed"}
                     </span>
-                    {quiz.course_code && (
-                      <span className="text-stone-500 font-medium">{quiz.course_code}</span>
-                    )}
-                    {quiz.class_section && (
-                      <span className="text-stone-500 font-medium">Section {quiz.class_section}</span>
+                    {courseParts.length > 0 && (
+                      <>
+                        <span aria-hidden="true">&bull;</span>
+                        <span>{courseParts.join(" · ")}</span>
+                      </>
                     )}
                     {quiz.due_at && (
-                      <span className="text-amber-700 font-semibold">
-                        Due {formatManilaDateTime(quiz.due_at)}
-                      </span>
+                      <>
+                        <span aria-hidden="true">&bull;</span>
+                        <span className="font-medium text-[var(--status-warning-text)] tabular-nums">
+                          Due {formatManilaDateTime(quiz.due_at)}
+                        </span>
+                      </>
                     )}
-
                     {quiz.created_by_email && (
-                      <span className="text-stone-400 font-mono text-[11px] hidden sm:inline">
-                        • Instructor: {quiz.created_by_email}
-                      </span>
+                      <>
+                        <span className="hidden sm:inline" aria-hidden="true">
+                          &bull;
+                        </span>
+                        <span className="hidden font-mono text-[11px] sm:inline">
+                          {quiz.created_by_email}
+                        </span>
+                      </>
                     )}
                   </div>
+
                   {isLocked && (
-                    <p className="text-[11px] font-medium text-stone-500">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       {availabilityStatus === "upcoming"
                         ? "This assigned assessment will unlock at the scheduled time."
                         : availabilityStatus === "closed"
-                          ? "This assigned assessment is closed."
-                          : !quiz.allow_retakes
+                        ? "This assigned assessment is closed."
+                        : !quiz.allow_retakes
                         ? "Already submitted. Retakes are disabled by your instructor."
                         : "Maximum number of attempts reached."}
                     </p>
                   )}
                 </div>
 
-                {/* Action Arrow Box with Spring Glide */}
-                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-all duration-200 shrink-0 shadow-xs ${
-                  isLocked
-                    ? "bg-stone-100 border-stone-200 text-stone-400"
-                    : "bg-[#F7F7F2] group-hover:bg-cvsu-dark group-hover:text-white border-stone-200 group-hover:border-cvsu-dark text-stone-400 group-hover:shadow-sm"
-                }`}>
-                  <IconArrowRight size={18} className={isLocked ? "" : "group-hover:translate-x-1 transition-transform duration-200 ease-out"} />
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150 ${
+                    isLocked
+                      ? "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]/50"
+                      : "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] group-hover:border-[var(--brand-pine)] group-hover:bg-[var(--brand-pine)] group-hover:text-white"
+                  }`}
+                >
+                  <IconArrowRight size={16} />
                 </div>
               </button>
             );

@@ -270,27 +270,25 @@ export default function AssessmentEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-sm overflow-hidden modal-backdrop-anim">
       {/* Modal Surface */}
-      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-stone-200 flex flex-col overflow-hidden text-slate-900 animate-in fade-in zoom-in-95 duration-200">
-        {/* Institutional Academic Green Banner */}
-        <div className="h-2.5 bg-gradient-to-r from-cvsu-green via-cvsu-dark to-cvsu-vibrant shrink-0" />
+      <div className="relative w-full max-w-4xl max-h-[92vh] bg-[var(--bg-surface)] rounded-xl shadow-lg border border-[var(--border-default)] flex flex-col overflow-hidden text-[var(--text-primary)] modal-box-anim">
 
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-cvsu-dark text-white flex items-center justify-between gap-4 border-b border-white/10 shrink-0">
+        <div className="px-6 py-4 bg-[var(--brand-forest)] text-white flex items-center justify-between gap-4 border-b border-white/15 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-cvsu-vibrant text-cvsu-dark flex items-center justify-center shrink-0 shadow-sm font-bold">
-              <IconEdit size={20} />
+            <div className="w-10 h-10 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0">
+              <IconEdit size={18} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2 truncate">
+              <h2 className="text-base sm:text-lg font-semibold tracking-tight text-white flex items-center gap-2 truncate">
                 <span>Edit Assessment</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cvsu-vibrant text-cvsu-dark">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--brand-gold)] text-[#18181B]">
                   Faculty Studio
                 </span>
               </h2>
-              <p className="text-xs text-white/70 truncate">
-                Update topic curriculum, questions, options, and answer keys
+              <p className="text-xs text-white/75 truncate">
+                Update topic, questions, options, and verified answer keys
               </p>
             </div>
           </div>
@@ -298,18 +296,19 @@ export default function AssessmentEditorModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 font-bold"
+            aria-label="Close editor"
+            className="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs font-semibold"
           >
-            ✕
+            Close
           </button>
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-[#F7F7F2]/60">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-[var(--bg-canvas)]">
           {isLoading ? (
             <div className="py-20 flex flex-col items-center justify-center space-y-3">
-              <div className="w-9 h-9 border-3 border-cvsu-green/20 border-t-cvsu-green rounded-full animate-spin" />
-              <p className="text-xs font-semibold text-stone-600">
+              <div className="w-8 h-8 border-2 border-[var(--border-default)] border-t-[var(--brand-pine)] rounded-full animate-spin" />
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
                 Loading assessment details and curriculum questions...
               </p>
             </div>
@@ -317,35 +316,33 @@ export default function AssessmentEditorModal({
             <>
               {/* Feedback Banners */}
               {error && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-xs font-semibold flex items-start gap-2.5 shadow-xs">
-                  <span className="text-base leading-none">⚠️</span>
+                <div className="p-4 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg text-[var(--status-danger-text)] text-xs font-medium flex items-start gap-2.5">
                   <div className="flex-1">
-                    <p className="font-bold">Cannot Save Assessment</p>
+                    <p className="font-semibold">Cannot Save Assessment</p>
                     <p className="mt-0.5">{error}</p>
                   </div>
                 </div>
               )}
 
               {success && (
-                <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-800 text-xs font-semibold flex items-center gap-2.5 shadow-xs">
-                  <IconCheckCircle size={18} className="text-cvsu-green shrink-0" />
+                <div className="p-4 bg-[var(--brand-pine-tint)] border border-[var(--status-success-border)] rounded-lg text-[var(--brand-pine-hover)] text-xs font-semibold flex items-center gap-2.5">
+                  <IconCheckCircle size={18} className="text-[var(--brand-pine)] shrink-0" />
                   <p>{success}</p>
                 </div>
               )}
 
               {detailError && (
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800 text-xs font-semibold flex items-start gap-2.5 shadow-xs">
-                  <span className="text-base leading-none">⚠️</span>
+                <div className="p-4 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-lg text-[var(--status-warning-text)] text-xs font-medium flex items-start gap-2.5">
                   <div className="flex-1">
-                    <p className="font-bold">Assessment details failed to load</p>
+                    <p className="font-semibold">Assessment details failed to load</p>
                     <p className="mt-0.5">{detailError}</p>
                   </div>
                 </div>
               )}
 
               {/* Assessment Topic Input */}
-              <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-cvsu-dark block">
+              <div className="p-5 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-default)] space-y-2">
+                <label className="text-xs font-semibold text-[var(--text-primary)] block">
                   Assessment Topic / Title
                 </label>
                 <input
@@ -353,19 +350,19 @@ export default function AssessmentEditorModal({
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder="e.g. Philippine History, Object Oriented Programming"
-                  className="w-full px-4 py-2.5 text-sm font-semibold text-[#1C1C1C] bg-[#F7F7F2] border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cvsu-green focus:bg-white transition-all"
+                  className="min-h-[44px] w-full px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg focus:outline-none focus:border-[var(--brand-pine)]"
                 />
               </div>
 
               {/* Time Limit */}
-              <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-2">
+              <div className="p-5 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-default)] space-y-2">
                 <label
                   htmlFor="edit-question-time-limit"
-                  className="text-xs font-bold uppercase tracking-wider text-cvsu-dark block"
+                  className="text-xs font-semibold text-[var(--text-primary)] block"
                 >
                   Time Limit per Question (Seconds)
                 </label>
-                <p id="edit-question-time-limit-hint" className="text-xs text-stone-500">
+                <p id="edit-question-time-limit-hint" className="text-xs text-[var(--text-secondary)]">
                   Enter a positive whole number of seconds (1 or more), or leave blank for untimed.
                 </p>
                 <input
@@ -413,32 +410,32 @@ export default function AssessmentEditorModal({
                       : "edit-question-time-limit-hint"
                   }
                   placeholder="No time limit"
-                  className={`w-full px-4 py-2.5 text-sm font-semibold text-[#1C1C1C] bg-[#F7F7F2] border rounded-xl focus:outline-none focus:ring-2 focus:bg-white transition-all ${
+                  className={`min-h-[44px] w-full px-3.5 py-2 font-mono text-sm font-medium text-[var(--text-primary)] bg-[var(--bg-surface)] border rounded-lg focus:outline-none tabular-nums ${
                     timerError
-                      ? "border-red-400 bg-red-50/40 focus:ring-red-500/20"
-                      : "border-stone-300 focus:ring-cvsu-green"
+                      ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]/40 focus:border-[var(--status-danger-text)]"
+                      : "border-[var(--border-default)] focus:border-[var(--brand-pine)]"
                   }`}
                 />
                 {timerError && (
-                  <p id="edit-question-time-limit-error" className="text-xs font-semibold text-red-600">
+                  <p id="edit-question-time-limit-error" className="text-xs font-semibold text-[var(--status-danger-text)]">
                     {timerError}
                   </p>
                 )}
               </div>
 
               {/* Assessment Schedule & Deadlines */}
-              <div className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-3">
+              <div className="p-5 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-default)] space-y-3">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-cvsu-dark">
-                    Assessment Schedule & Deadlines
+                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+                    Assessment Schedule &amp; Deadlines
                   </h3>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Set the assessment availability window and submission deadline.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-stone-700 block">
+                    <label className="text-xs font-medium text-[var(--text-secondary)] block">
                       Available From
                     </label>
                     <input
@@ -446,11 +443,11 @@ export default function AssessmentEditorModal({
                       type="datetime-local"
                       value={availableFrom}
                       onChange={(e) => setAvailableFrom(e.target.value)}
-                      className="w-full px-4 py-2 text-xs font-semibold text-[#1C1C1C] bg-[#F7F7F2] border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cvsu-green focus:bg-white transition-all"
+                      className="min-h-[44px] w-full px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg focus:outline-none focus:border-[var(--brand-pine)]"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-stone-700 block">
+                    <label className="text-xs font-medium text-[var(--text-secondary)] block">
                       Deadline / Due Date
                     </label>
                     <input
@@ -458,32 +455,32 @@ export default function AssessmentEditorModal({
                       type="datetime-local"
                       value={dueAt}
                       onChange={(e) => setDueAt(e.target.value)}
-                      className="w-full px-4 py-2 text-xs font-semibold text-[#1C1C1C] bg-[#F7F7F2] border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cvsu-green focus:bg-white transition-all"
+                      className="min-h-[44px] w-full px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg focus:outline-none focus:border-[var(--brand-pine)]"
                     />
                   </div>
                 </div>
                 {availableFrom && dueAt && new Date(availableFrom).getTime() >= new Date(dueAt).getTime() && (
-                  <p className="text-xs font-semibold text-red-600">
-                    ⚠️ Available From must be earlier than the Deadline.
+                  <p className="text-xs font-semibold text-[var(--status-danger-text)]">
+                    Available From must be earlier than the Deadline.
                   </p>
                 )}
               </div>
 
               {/* Questions Section */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-cvsu-dark">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                       Curriculum Questions ({questions.length})
                     </h3>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       Configure question prompts, choices, and verified answer keys.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleAddNewQuestion}
-                    className="px-3.5 py-1.5 bg-cvsu-green hover:bg-cvsu-dark text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    className="min-h-[44px] px-4 bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <IconPlus size={14} />
                     <span>Add Question</span>
@@ -501,25 +498,24 @@ export default function AssessmentEditorModal({
                     return (
                       <div
                         key={qIdx}
-                        className="p-5 bg-white rounded-2xl border border-stone-200 shadow-xs space-y-4 transition-all hover:border-stone-300"
+                        className="p-5 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-default)] space-y-4"
                       >
                         {/* Question Card Header */}
-                        <div className="flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
+                        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] pb-3">
                           <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-cvsu-green text-white font-extrabold text-xs flex items-center justify-center">
+                            <span className="w-7 h-7 rounded-lg bg-[var(--brand-pine)] text-white font-mono font-semibold text-xs flex items-center justify-center tabular-nums">
                               {qIdx + 1}
                             </span>
-                            <span className="text-xs font-bold text-stone-700">Question #{qIdx + 1}</span>
+                            <span className="text-xs font-semibold text-[var(--text-primary)] tabular-nums">Question #{qIdx + 1}</span>
                           </div>
 
                           <div className="flex items-center gap-2">
-                            {/* Format Selector Dropdown */}
                             <select
                               value={q.quiz_type || "Multiple Choice"}
                               onChange={(e) =>
                                 handleUpdateQuestionType(qIdx, e.target.value as QuizType)
                               }
-                              className="text-xs font-semibold px-2.5 py-1 bg-stone-100 border border-stone-200 rounded-lg text-stone-700 focus:outline-none focus:ring-1 focus:ring-cvsu-green cursor-pointer"
+                              className="min-h-[36px] text-xs font-medium px-2.5 py-1 bg-[var(--bg-subtle)] border border-[var(--border-default)] rounded-lg text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-pine)] cursor-pointer"
                             >
                               <option value="Multiple Choice">Multiple Choice</option>
                               <option value="True or False">True or False</option>
@@ -527,11 +523,11 @@ export default function AssessmentEditorModal({
                               <option value="Open Ended">Open Ended</option>
                             </select>
 
-                            {/* Delete Question */}
                             <button
                               type="button"
                               onClick={() => handleDeleteQuestion(qIdx)}
-                              className="w-7 h-7 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                              aria-label={`Delete question ${qIdx + 1}`}
+                              className="w-9 h-9 rounded-lg text-[var(--text-secondary)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] flex items-center justify-center transition-colors cursor-pointer"
                               title="Delete Question"
                             >
                               <IconTrash size={15} />
@@ -540,15 +536,15 @@ export default function AssessmentEditorModal({
                         </div>
 
                         {/* Question Prompt */}
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-[var(--text-secondary)]">
                             Question Prompt
                           </label>
                           <textarea
                             rows={2}
                             value={q.question}
                             onChange={(e) => handleUpdateQuestionText(qIdx, e.target.value)}
-                            className="w-full px-3.5 py-2 text-xs font-medium text-[#1C1C1C] bg-[#F7F7F2] border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cvsu-green focus:bg-white transition-all resize-y"
+                            className="w-full px-3.5 py-2.5 text-sm text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg focus:outline-none focus:border-[var(--brand-pine)] resize-y"
                             placeholder="Enter question text..."
                           />
                         </div>
@@ -557,13 +553,13 @@ export default function AssessmentEditorModal({
                         {isMC && (
                           <div className="space-y-2 pt-1">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                              <label className="text-xs font-medium text-[var(--text-secondary)]">
                                 Answer Choices (Select radio button for the correct key)
                               </label>
                               <button
                                 type="button"
                                 onClick={() => handleAddOption(qIdx)}
-                                className="text-[11px] font-bold text-cvsu-green hover:underline flex items-center gap-1 cursor-pointer"
+                                className="text-xs font-semibold text-[var(--brand-pine)] hover:underline flex items-center gap-1 cursor-pointer"
                               >
                                 <IconPlus size={12} />
                                 <span>Add Choice</span>
@@ -576,10 +572,10 @@ export default function AssessmentEditorModal({
                                 return (
                                   <div
                                     key={optIdx}
-                                    className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
+                                    className={`flex items-center gap-2 p-2.5 rounded-lg border transition-colors ${
                                       isCorrect
-                                        ? "bg-emerald-50/70 border-emerald-300"
-                                        : "bg-white border-stone-200"
+                                        ? "bg-[var(--brand-pine-tint)]/60 border-[var(--status-success-border)]"
+                                        : "bg-[var(--bg-surface)] border-[var(--border-default)]"
                                     }`}
                                   >
                                     <input
@@ -587,7 +583,7 @@ export default function AssessmentEditorModal({
                                       name={`correct-ans-${qIdx}`}
                                       checked={isCorrect}
                                       onChange={() => handleSetCorrectAnswer(qIdx, opt)}
-                                      className="w-4 h-4 text-cvsu-green focus:ring-cvsu-green cursor-pointer accent-[#14532d]"
+                                      className="w-4 h-4 cursor-pointer accent-[var(--brand-pine)]"
                                       title="Mark as correct answer"
                                     />
                                     <input
@@ -597,10 +593,10 @@ export default function AssessmentEditorModal({
                                         handleUpdateOption(qIdx, optIdx, e.target.value)
                                       }
                                       placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                                      className="flex-1 px-3 py-1.5 text-xs text-stone-800 bg-transparent focus:outline-none font-medium"
+                                      className="flex-1 px-2.5 py-1 text-xs text-[var(--text-primary)] bg-transparent focus:outline-none font-medium"
                                     />
                                     {isCorrect && (
-                                      <span className="text-[10px] font-extrabold text-cvsu-green uppercase tracking-wider bg-cvsu-light px-2 py-0.5 rounded-full shrink-0">
+                                      <span className="text-[11px] font-semibold text-[var(--brand-pine-hover)] bg-[var(--brand-pine-tint)] border border-[var(--status-success-border)] px-2 py-0.5 rounded-full shrink-0">
                                         Correct Key
                                       </span>
                                     )}
@@ -608,10 +604,11 @@ export default function AssessmentEditorModal({
                                       <button
                                         type="button"
                                         onClick={() => handleRemoveOption(qIdx, optIdx)}
-                                        className="text-stone-300 hover:text-red-500 p-1 cursor-pointer"
+                                        aria-label={`Remove option ${optIdx + 1}`}
+                                        className="text-[var(--text-secondary)] hover:text-[var(--status-danger-text)] px-2 py-1 text-xs font-semibold cursor-pointer"
                                         title="Remove option"
                                       >
-                                        ✕
+                                        Remove
                                       </button>
                                     )}
                                   </div>
@@ -623,9 +620,9 @@ export default function AssessmentEditorModal({
 
                         {/* Format: True or False */}
                         {isTF && (
-                          <div className="space-y-1 pt-1">
-                            <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                              Correct Binary State
+                          <div className="space-y-1.5 pt-1">
+                            <label className="text-xs font-medium text-[var(--text-secondary)]">
+                              Correct Answer
                             </label>
                             <div className="grid grid-cols-2 gap-2">
                               {["True", "False"].map((val) => (
@@ -633,10 +630,10 @@ export default function AssessmentEditorModal({
                                   key={val}
                                   type="button"
                                   onClick={() => handleSetCorrectAnswer(qIdx, val)}
-                                  className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                                  className={`min-h-[44px] py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
                                     q.answer.toLowerCase() === val.toLowerCase()
-                                      ? "bg-cvsu-green text-white border-cvsu-green shadow-xs"
-                                      : "bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100"
+                                      ? "bg-[var(--brand-pine)] text-white border-[var(--brand-pine)]"
+                                      : "bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-default)] hover:bg-[var(--border-default)]/50"
                                   }`}
                                 >
                                   {val}
@@ -648,8 +645,8 @@ export default function AssessmentEditorModal({
 
                         {/* Format: Identification & Open Ended */}
                         {(isIdent || isOpen) && (
-                          <div className="space-y-1 pt-1">
-                            <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                          <div className="space-y-1.5 pt-1">
+                            <label className="text-xs font-medium text-[var(--text-secondary)]">
                               {isIdent ? "Target Identification Term" : "Model Reference Answer / Grading Key"}
                             </label>
                             <input
@@ -657,7 +654,7 @@ export default function AssessmentEditorModal({
                               value={q.answer}
                               onChange={(e) => handleSetCorrectAnswer(qIdx, e.target.value)}
                               placeholder="Enter official answer key..."
-                              className="w-full px-3.5 py-2 text-xs font-mono text-stone-800 bg-[#F7F7F2] border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cvsu-green focus:bg-white transition-all"
+                              className="min-h-[44px] w-full px-3.5 py-2 text-xs font-mono text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-lg focus:outline-none focus:border-[var(--brand-pine)]"
                             />
                           </div>
                         )}
@@ -671,36 +668,34 @@ export default function AssessmentEditorModal({
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="px-6 py-4 bg-white border-t border-stone-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 bg-[var(--bg-surface)] border-t border-[var(--border-default)] flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="px-5 py-2.5 rounded-full text-xs font-bold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-all cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] px-5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isLoading || isSaving}
-              className="px-6 py-2.5 bg-cvsu-green hover:bg-cvsu-dark text-white rounded-full text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              {isSaving ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                  <span>Saving Changes...</span>
-                </>
-              ) : (
-                <>
-                  <IconCheckCircle size={15} />
-                  <span>Save Assessment Changes</span>
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isLoading || isSaving}
+            className="min-h-[44px] px-5 bg-[var(--brand-pine)] hover:bg-[var(--brand-pine-hover)] text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            {isSaving ? (
+              <>
+                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Saving Changes...</span>
+              </>
+            ) : (
+              <>
+                <IconCheckCircle size={15} />
+                <span>Save Assessment Changes</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

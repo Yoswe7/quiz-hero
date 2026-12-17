@@ -8,22 +8,22 @@ const INITIALS_PRESETS = [
   {
     id: "sage",
     label: "Sage",
-    circleClass: "border-cvsu-dark bg-[#eef5e9] text-cvsu-dark",
+    circleClass: "border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]",
   },
   {
     id: "forest",
     label: "Forest",
-    circleClass: "border-cvsu-dark bg-cvsu-dark text-white",
+    circleClass: "border-[var(--brand-forest)] bg-[var(--brand-forest)] text-white",
   },
   {
     id: "moss",
-    label: "Moss",
-    circleClass: "border-[#5b7f2c] bg-[#5b7f2c] text-white",
+    label: "Pine",
+    circleClass: "border-[var(--brand-pine)] bg-[var(--brand-pine)] text-white",
   },
   {
     id: "cream",
-    label: "Ivory",
-    circleClass: "border-[#5b7f2c] bg-[#F7F7F2] text-cvsu-dark",
+    label: "Paper",
+    circleClass: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--text-primary)]",
   },
 ] as const;
 
@@ -150,31 +150,28 @@ export default function StudentSettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="border-b border-[#dce8dd] pb-4">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#5b7f2c]">
-          ACCOUNT PREFERENCES
-        </p>
-        <h2 className="mt-1 font-syne text-xl font-bold text-cvsu-dark">
+      <div className="border-b border-[var(--border-default)] pb-4">
+        <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
           Student Profile &amp; Settings
         </h2>
-        <p className="mt-1 text-xs text-stone-600">
-          Customize your display name, username handle, and monogram avatar for Quiz Hero.
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          Customize your display name, username handle, and monogram avatar for QuizHero.
         </p>
       </div>
 
       <form
         onSubmit={handleSave}
-        className="space-y-6 rounded-3xl border border-[#dce8dd] bg-white p-6 shadow-2xs sm:p-8"
+        className="space-y-6 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 sm:p-8"
       >
         {/* Monogram Avatar Presets + Custom Photo Upload */}
         <div className="space-y-3">
-          <label className="block font-mono text-xs font-bold uppercase tracking-wider text-cvsu-dark">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
             Avatar Monogram
           </label>
 
           <div className="flex flex-wrap items-center gap-4">
             <div
-              className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 font-syne text-lg font-bold ${activePresetObj.circleClass}`}
+              className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 text-lg font-semibold ${activePresetObj.circleClass}`}
             >
               {selectedPreset === "custom" && customAvatarDataUrl ? (
                 <img
@@ -201,14 +198,14 @@ export default function StudentSettingsPage() {
                       setAvatarRemoved(true);
                       setSavedMessage("");
                     }}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                    className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-[#5b7f2c] bg-[#eef5e9] text-cvsu-dark ring-1 ring-[#5b7f2c]"
-                        : "border-[#dce8dd] bg-white text-stone-700 hover:bg-[#eef5e9]/50"
+                        ? "border-[var(--brand-pine)] bg-[var(--brand-pine-tint)] text-[var(--brand-pine-hover)]"
+                        : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                     }`}
                   >
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-full border font-syne text-[10px] font-bold ${preset.circleClass}`}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-semibold ${preset.circleClass}`}
                     >
                       {initials}
                     </span>
@@ -217,7 +214,7 @@ export default function StudentSettingsPage() {
                 );
               })}
 
-              <label className="cursor-pointer rounded-xl border border-dashed border-[#5b7f2c] bg-[#eef5e9]/40 px-3.5 py-2.5 text-xs font-semibold text-cvsu-dark transition hover:bg-[#eef5e9]">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-dashed border-[var(--brand-pine)] bg-[var(--brand-pine-tint)]/40 px-3.5 text-xs font-semibold text-[var(--brand-pine-hover)] transition-colors hover:bg-[var(--brand-pine-tint)]">
                 {isProcessingImage ? "Processing..." : "Upload Photo"}
                 <input
                   type="file"
@@ -237,7 +234,7 @@ export default function StudentSettingsPage() {
                     setAvatarRemoved(true);
                     setSavedMessage("Photo removed. Save changes to use your initials.");
                   }}
-                  className="cursor-pointer rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50"
+                  className="min-h-[44px] cursor-pointer rounded-lg border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--status-danger-text)] transition-colors hover:bg-[var(--status-danger-bg)]"
                 >
                   Remove Photo
                 </button>
@@ -250,7 +247,7 @@ export default function StudentSettingsPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="student-fullname"
-            className="block font-mono text-xs font-bold uppercase tracking-wider text-cvsu-dark"
+            className="block text-xs font-semibold text-[var(--text-primary)]"
           >
             Display Name
           </label>
@@ -260,7 +257,7 @@ export default function StudentSettingsPage() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="e.g., Althea Nicole Kabigting"
-            className="w-full rounded-xl border border-[#dce8dd] bg-[#FAFBF9] px-4 py-2.5 text-sm text-cvsu-dark focus:border-[#5b7f2c] focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--brand-pine)] focus:outline-none"
           />
         </div>
 
@@ -268,38 +265,38 @@ export default function StudentSettingsPage() {
         <div className="space-y-1.5">
           <label
             htmlFor="student-username"
-            className="block font-mono text-xs font-bold uppercase tracking-wider text-cvsu-dark"
+            className="block text-xs font-semibold text-[var(--text-primary)]"
           >
             Username
           </label>
-          <div className="flex items-center rounded-xl border border-[#dce8dd] bg-[#FAFBF9] px-3.5">
-            <span className="font-mono text-sm text-[#5b7f2c]">@</span>
+          <div className="flex min-h-[44px] items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 focus-within:border-[var(--brand-pine)]">
+            <span className="font-mono text-sm text-[var(--brand-pine)]">@</span>
             <input
               id="student-username"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="your.username"
-              className="w-full bg-transparent px-2 py-2.5 font-mono text-sm text-cvsu-dark focus:outline-none"
+              className="w-full bg-transparent px-2 py-2 font-mono text-sm text-[var(--text-primary)] focus:outline-none"
             />
           </div>
         </div>
 
         {/* Institutional Email (Read-only) */}
         <div className="space-y-1.5">
-          <label className="block font-mono text-xs font-bold uppercase tracking-wider text-stone-500">
+          <label className="block text-xs font-medium text-[var(--text-secondary)]">
             Institutional Email
           </label>
           <input
             type="text"
             value={user?.email || ""}
             disabled
-            className="w-full cursor-not-allowed rounded-xl border border-stone-200 bg-stone-100 px-4 py-2.5 font-mono text-xs text-stone-500"
+            className="min-h-[44px] w-full cursor-not-allowed rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-2 font-mono text-xs text-[var(--text-secondary)]"
           />
         </div>
 
         {savedMessage && (
-          <div className="rounded-2xl border border-[#dce8dd] bg-[#eef5e9] px-4 py-3 text-xs font-semibold text-cvsu-dark">
+          <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--brand-pine-tint)] px-4 py-3 text-xs font-semibold text-[var(--brand-pine-hover)]">
             {savedMessage}
           </div>
         )}
@@ -308,7 +305,7 @@ export default function StudentSettingsPage() {
           <button
             type="submit"
             disabled={isProcessingImage}
-            className="rounded-xl bg-[#5b7f2c] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-2xs transition hover:bg-cvsu-dark cursor-pointer"
+            className="min-h-[44px] rounded-lg bg-[var(--brand-pine)] px-5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-pine-hover)] cursor-pointer disabled:opacity-50"
           >
             Save Changes
           </button>
