@@ -66,7 +66,13 @@ async_session_maker = sessionmaker(
     engine, class_=AsyncSession, expire_on_commit=False
 )
 
+_tables_initialized = False
+
+
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
+    global _tables_initialized
+    if not _tables_initialized:
+        await init_db()
     async with async_session_maker() as session:
         yield session
 
@@ -148,8 +154,11 @@ async def require_student(
     return current_user
 
 async def init_db() -> None:
-    # Alembic is the single source of truth for schema in production. Only
-    # bootstrap tables automatically in local/dev/test environments.
-    if settings.ENVIRONMENT.lower() in {"development", "dev", "local", "test", "testing"}:
-        async with engine.begin() as conn:
-            await conn.run_sync(SQLModel.metadata.create_all)
+    global _tables_initialized
+    if _tables_initialized:
+        return
+    # Ensure all SQLModel tables are registered before creating missing tables.
+    import app.models  # noqa: F401
+    async with engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+    _tables_initialized = True
