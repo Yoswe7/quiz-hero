@@ -1,3 +1,4 @@
+import os
 from typing import AsyncGenerator
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from fastapi import Depends, HTTPException, status
@@ -15,6 +16,8 @@ from app.crud.crud_user import get_user_by_email
 def _prepare_async_db_url(raw_url: str) -> tuple[str, dict]:
     """Normalize Postgres URLs for SQLAlchemy + asyncpg (e.g. Neon/Supabase)."""
     if raw_url.startswith("sqlite"):
+        if os.environ.get("VERCEL") and raw_url == "sqlite+aiosqlite:///./quiz_hero.db":
+            return "sqlite+aiosqlite:////tmp/quiz_hero.db", {"check_same_thread": False, "timeout": 15.0}
         return raw_url, {"check_same_thread": False, "timeout": 15.0}
 
     url = raw_url

@@ -25,10 +25,10 @@ async def _authenticate_local_test_user(
     db: AsyncSession,
     role: UserRole,
 ) -> UserResponse:
-    if settings.ENVIRONMENT.lower() == "production" or not settings.ENABLE_LOCAL_TEST_AUTH:
+    if not settings.ENABLE_LOCAL_TEST_AUTH:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Local test authentication is disabled.",
+            detail="Test authentication is disabled.",
         )
 
     if role == UserRole.STUDENT:
